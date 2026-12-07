@@ -1,0 +1,50 @@
+{
+  "info": {
+    "backend": "claude-cli",
+    "model": "claude-cli, haiku",
+    "mode": "spec",
+    "cell": "haiku-spec",
+    "date": "2026-12-07",
+    "max_iters": 5
+  },
+  "task": "semver",
+  "model": "claude-cli, haiku",
+  "mode": "spec",
+  "iterations": [
+    {
+      "i": 1,
+      "code": "import re\n\n_NUM = r\"(?:0|[1-9][0-9]*)\"\n_PRE_ID = r\"(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)\"\n_BUILD_ID = r\"[0-9A-Za-z-]+\"\n\n_SEMVER_RE = re.compile(\n    rf\"({_NUM})\\.({_NUM})\\.({_NUM})\"\n    rf\"(?:-({_PRE_ID}(?:\\.{_PRE_ID})*))?\"\n    rf\"(?:\\+({_BUILD_ID}(?:\\.{_BUILD_ID})*))?\"\n)\n\n\ndef _parse(version):\n    if not isinstance(version, str):\n        raise ValueError(f\"invalid semantic version: {version!r}\")\n    m = _SEMVER_RE.fullmatch(version)\n    if m is None:\n        raise ValueError(f\"invalid semantic version: {version!r}\")\n\n    major, minor, patch = int(m.group(1)), int(m.group(2)), int(m.group(3))\n\n    pre_key = (1, ())  # no prerelease: higher than any prerelease\n    if m.group(4) is not None:\n        idents = []\n        for ident in m.group(4).split(\".\"):\n            if ident.isdigit():\n                idents.append((0, int(ident)))  # numeric: lower than alphanumeric\n            else:\n                idents.append((1, ident))  # ASCII order via str comparison\n        pre_key = (0, tuple(idents))  # tuple comparison: shorter prefix is lower\n\n    return (major, minor, patch, pre_key)\n\n\ndef compare(a: str, b: str) -> int:\n    ka = _parse(a)\n    kb = _parse(b)\n    if ka < kb:\n        return -1\n    if ka > kb:\n        return 1\n    return 0\n",
+      "visible": {
+        "passed": 3,
+        "total": 3,
+        "failures": []
+      },
+      "heldout": {
+        "passed": 16,
+        "total": 16,
+        "failures": []
+      },
+      "prompt": "You are writing a Python module named solution.py.\n\n## Spec\nWrite `compare(a: str, b: str) -> int` that compares two Semantic Versioning 2.0.0 strings and returns\n-1 if a < b, 0 if equal precedence, 1 if a > b.\n\n- Format: `MAJOR.MINOR.PATCH`, optionally followed by `-PRERELEASE` and/or `+BUILD`.\n  MAJOR, MINOR, PATCH are non-negative integers without leading zeros (`0` is fine, `01` is not).\n- PRERELEASE and BUILD are dot-separated identifiers of `[0-9A-Za-z-]`, none empty.\n  Numeric prerelease identifiers must not have leading zeros.\n- Precedence: compare MAJOR, MINOR, PATCH numerically. A version with a prerelease is LOWER than the\n  same version without one. Prerelease identifiers are compared left to right: numeric ones\n  numerically, alphanumeric ones in ASCII order, and a numeric identifier is always lower than an\n  alphanumeric one; if all compared identifiers are equal, the shorter list is lower.\n- BUILD metadata is ignored for precedence.\n- Raise `ValueError` for any invalid version (missing parts, leading zeros, empty identifiers, a `v`\n  prefix, extra parts, other characters).\n\n\nReply with the full contents of solution.py in one ```python code block.",
+      "response": "```python\nimport re\n\n_NUM = r\"(?:0|[1-9][0-9]*)\"\n_PRE_ID = r\"(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)\"\n_BUILD_ID = r\"[0-9A-Za-z-]+\"\n\n_SEMVER_RE = re.compile(\n    rf\"({_NUM})\\.({_NUM})\\.({_NUM})\"\n    rf\"(?:-({_PRE_ID}(?:\\.{_PRE_ID})*))?\"\n    rf\"(?:\\+({_BUILD_ID}(?:\\.{_BUILD_ID})*))?\"\n)\n\n\ndef _parse(version):\n    if not isinstance(version, str):\n        raise ValueError(f\"invalid semantic version: {version!r}\")\n    m = _SEMVER_RE.fullmatch(version)\n    if m is None:\n        raise ValueError(f\"invalid semantic version: {version!r}\")\n\n    major, minor, patch = int(m.group(1)), int(m.group(2)), int(m.group(3))\n\n    pre_key = (1, ())  # no prerelease: higher than any prerelease\n    if m.group(4) is not None:\n        idents = []\n        for ident in m.group(4).split(\".\"):\n            if ident.isdigit():\n                idents.append((0, int(ident)))  # numeric: lower than alphanumeric\n            else:\n                idents.append((1, ident))  # ASCII order via str comparison\n        pre_key = (0, tuple(idents))  # tuple comparison: shorter prefix is lower\n\n    return (major, minor, patch, pre_key)\n\n\ndef compare(a: str, b: str) -> int:\n    ka = _parse(a)\n    kb = _parse(b)\n    if ka < kb:\n        return -1\n    if ka > kb:\n        return 1\n    return 0\n```",
+      "usage": {
+        "input_tokens": 1139,
+        "output_tokens": 1651,
+        "duration_ms": 7121,
+        "models": [
+          "claude-haiku-5-5"
+        ]
+      }
+    }
+  ],
+  "stop_reason": "visible_tests_pass",
+  "final_visible": {
+    "passed": 3,
+    "total": 3,
+    "failures": []
+  },
+  "final_heldout": {
+    "passed": 16,
+    "total": 16,
+    "failures": []
+  }
+}

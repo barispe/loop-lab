@@ -1,0 +1,50 @@
+{
+  "info": {
+    "backend": "claude-cli",
+    "model": "claude-cli, haiku",
+    "mode": "spec",
+    "cell": "haiku-spec",
+    "date": "2026-12-07",
+    "max_iters": 5
+  },
+  "task": "slugify",
+  "model": "claude-cli, haiku",
+  "mode": "spec",
+  "iterations": [
+    {
+      "i": 1,
+      "code": "import re\nimport unicodedata\n\n# Characters that NFKD decomposition does not turn into ASCII, plus\n# Turkish letters, which need explicit mapping (notably dotless ı).\n_EXPLICIT = {\n    \"ç\": \"c\",\n    \"ğ\": \"g\",\n    \"ı\": \"i\",\n    \"İ\": \"i\",\n    \"ö\": \"o\",\n    \"ş\": \"s\",\n    \"ü\": \"u\",\n    \"ß\": \"ss\",\n    \"æ\": \"ae\",\n    \"œ\": \"oe\",\n    \"ø\": \"o\",\n    \"đ\": \"d\",\n    \"ð\": \"d\",\n    \"ł\": \"l\",\n    \"þ\": \"th\",\n}\n\n_NON_ALNUM = re.compile(r\"[^a-z0-9]+\")\n\n\ndef _transliterate_char(ch: str) -> str:\n    mapped = _EXPLICIT.get(ch)\n    if mapped is not None:\n        return mapped\n    # Decompose accented letters (é -> e + combining acute) and keep only ASCII.\n    decomposed = unicodedata.normalize(\"NFKD\", ch)\n    return \"\".join(c for c in decomposed if ord(c) < 128)\n\n\ndef slugify(text: str) -> str:\n    lowered = text.lower()\n    transliterated = \"\".join(_transliterate_char(ch) for ch in lowered).lower()\n    slug = _NON_ALNUM.sub(\"-\", transliterated)\n    return slug.strip(\"-\")\n",
+      "visible": {
+        "passed": 5,
+        "total": 5,
+        "failures": []
+      },
+      "heldout": {
+        "passed": 5,
+        "total": 5,
+        "failures": []
+      },
+      "prompt": "You are writing a Python module named solution.py.\n\n## Spec\nWrite `slugify(text: str) -> str` for URL slugs:\n- lowercase; transliterate accented and Turkish letters to ASCII (ç→c, ğ→g, ı→i, İ→i, ö→o, ş→s, ü→u, é→e, ...)\n- every run of characters that are not a-z or 0-9 becomes a single \"-\"\n- no leading or trailing \"-\"; an input with no usable characters returns \"\"\n\n\nReply with the full contents of solution.py in one ```python code block.",
+      "response": "```python\nimport re\nimport unicodedata\n\n# Characters that NFKD decomposition does not turn into ASCII, plus\n# Turkish letters, which need explicit mapping (notably dotless ı).\n_EXPLICIT = {\n    \"ç\": \"c\",\n    \"ğ\": \"g\",\n    \"ı\": \"i\",\n    \"İ\": \"i\",\n    \"ö\": \"o\",\n    \"ş\": \"s\",\n    \"ü\": \"u\",\n    \"ß\": \"ss\",\n    \"æ\": \"ae\",\n    \"œ\": \"oe\",\n    \"ø\": \"o\",\n    \"đ\": \"d\",\n    \"ð\": \"d\",\n    \"ł\": \"l\",\n    \"þ\": \"th\",\n}\n\n_NON_ALNUM = re.compile(r\"[^a-z0-9]+\")\n\n\ndef _transliterate_char(ch: str) -> str:\n    mapped = _EXPLICIT.get(ch)\n    if mapped is not None:\n        return mapped\n    # Decompose accented letters (é -> e + combining acute) and keep only ASCII.\n    decomposed = unicodedata.normalize(\"NFKD\", ch)\n    return \"\".join(c for c in decomposed if ord(c) < 128)\n\n\ndef slugify(text: str) -> str:\n    lowered = text.lower()\n    transliterated = \"\".join(_transliterate_char(ch) for ch in lowered).lower()\n    slug = _NON_ALNUM.sub(\"-\", transliterated)\n    return slug.strip(\"-\")\n```",
+      "usage": {
+        "input_tokens": 844,
+        "output_tokens": 1620,
+        "duration_ms": 7303,
+        "models": [
+          "claude-haiku-5-5"
+        ]
+      }
+    }
+  ],
+  "stop_reason": "visible_tests_pass",
+  "final_visible": {
+    "passed": 5,
+    "total": 5,
+    "failures": []
+  },
+  "final_heldout": {
+    "passed": 5,
+    "total": 5,
+    "failures": []
+  }
+}

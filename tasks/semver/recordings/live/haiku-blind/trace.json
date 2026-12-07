@@ -1,0 +1,140 @@
+{
+  "info": {
+    "backend": "claude-cli",
+    "model": "claude-cli, haiku",
+    "mode": "blind",
+    "cell": "haiku-blind",
+    "date": "2026-12-07",
+    "max_iters": 5
+  },
+  "task": "semver",
+  "model": "claude-cli, haiku",
+  "mode": "blind",
+  "iterations": [
+    {
+      "i": 1,
+      "code": "def compare(a: str, b: str) -> int:\n    \"\"\"Compare two strings lexicographically.\n\n    Returns -1 if a sorts before b, 0 if they are equal, and 1 if a sorts after b.\n    The comparison is case-sensitive and uses Unicode code point order.\n    \"\"\"\n    if a < b:\n        return -1\n    if a > b:\n        return 1\n    return 0\n",
+      "visible": {
+        "passed": 3,
+        "total": 3,
+        "failures": []
+      },
+      "heldout": {
+        "passed": 5,
+        "total": 16,
+        "failures": [
+          {
+            "test": "test_bad_empty_ident",
+            "message": "alpha..1: expected ValueError, nothing raised"
+          },
+          {
+            "test": "test_bad_extra",
+            "message": "1.0.0.0: expected ValueError, nothing raised"
+          },
+          {
+            "test": "test_bad_leading_zero",
+            "message": "01.0.0: expected ValueError, nothing raised"
+          },
+          {
+            "test": "test_bad_missing",
+            "message": "1.0: expected ValueError, nothing raised"
+          },
+          {
+            "test": "test_bad_pre_leading_zero",
+            "message": "1.0.0-01: expected ValueError, nothing raised"
+          },
+          {
+            "test": "test_bad_v_prefix",
+            "message": "v1.0.0: expected ValueError, nothing raised"
+          },
+          {
+            "test": "test_build_and_pre",
+            "message": "pre+build vs pre: expected 0, got 1"
+          },
+          {
+            "test": "test_build_ignored",
+            "message": "build ignored: expected 0, got -1"
+          },
+          {
+            "test": "test_numeric_not_lexical",
+            "message": "1.10.0 > 1.9.0: expected 1, got -1"
+          },
+          {
+            "test": "test_pre_numeric_order",
+            "message": "beta.2 < beta.11: expected -1, got 1"
+          },
+          {
+            "test": "test_prerelease_lower",
+            "message": "1.0.0-alpha < 1.0.0: expected -1, got 1"
+          }
+        ]
+      },
+      "prompt": "You are writing a Python module named solution.py.\n\n## Interface\ndef compare(a: str, b: str) -> int\n\nThe requirements are not written down. Infer them from the function name and, later, from test failures.\n\nReply with the full contents of solution.py in one ```python code block.",
+      "response": "```python\ndef compare(a: str, b: str) -> int:\n    \"\"\"Compare two strings lexicographically.\n\n    Returns -1 if a sorts before b, 0 if they are equal, and 1 if a sorts after b.\n    The comparison is case-sensitive and uses Unicode code point order.\n    \"\"\"\n    if a < b:\n        return -1\n    if a > b:\n        return 1\n    return 0\n```",
+      "usage": {
+        "input_tokens": 743,
+        "output_tokens": 252,
+        "duration_ms": 1669,
+        "models": [
+          "claude-haiku-5-5"
+        ]
+      }
+    }
+  ],
+  "stop_reason": "visible_tests_pass",
+  "final_visible": {
+    "passed": 3,
+    "total": 3,
+    "failures": []
+  },
+  "final_heldout": {
+    "passed": 5,
+    "total": 16,
+    "failures": [
+      {
+        "test": "test_bad_empty_ident",
+        "message": "alpha..1: expected ValueError, nothing raised"
+      },
+      {
+        "test": "test_bad_extra",
+        "message": "1.0.0.0: expected ValueError, nothing raised"
+      },
+      {
+        "test": "test_bad_leading_zero",
+        "message": "01.0.0: expected ValueError, nothing raised"
+      },
+      {
+        "test": "test_bad_missing",
+        "message": "1.0: expected ValueError, nothing raised"
+      },
+      {
+        "test": "test_bad_pre_leading_zero",
+        "message": "1.0.0-01: expected ValueError, nothing raised"
+      },
+      {
+        "test": "test_bad_v_prefix",
+        "message": "v1.0.0: expected ValueError, nothing raised"
+      },
+      {
+        "test": "test_build_and_pre",
+        "message": "pre+build vs pre: expected 0, got 1"
+      },
+      {
+        "test": "test_build_ignored",
+        "message": "build ignored: expected 0, got -1"
+      },
+      {
+        "test": "test_numeric_not_lexical",
+        "message": "1.10.0 > 1.9.0: expected 1, got -1"
+      },
+      {
+        "test": "test_pre_numeric_order",
+        "message": "beta.2 < beta.11: expected -1, got 1"
+      },
+      {
+        "test": "test_prerelease_lower",
+        "message": "1.0.0-alpha < 1.0.0: expected -1, got 1"
+      }
+    ]
+  }
+}

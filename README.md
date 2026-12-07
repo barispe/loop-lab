@@ -12,31 +12,32 @@ Instead of prompting a model once and eyeballing the answer, Loop Lab runs a loo
 The QA twist is **held-out tests**. Each task also has tests the model never sees: they run only as an observer, so the report can show
 whether "all visible tests pass" actually means the code is right, or whether the loop just satisfied the feedback.
 
-## Live result (Claude Sonnet via Claude Code, 7 Dec 2026)
+## Experiment: when does the loop earn its keep? (live runs, 7 Dec 2026)
 
-![Live run report](docs/report-live.png)
+![Experiment matrix](docs/report-matrix.png)
 
-Six tasks, one run each, at most 5 iterations. The visible tests are deliberately thin (3 tests for the three new tasks); the held-out tests cover the edge cases the spec describes.
+Nine tasks, two models (Claude Haiku and Sonnet via Claude Code), two modes, one run per cell, at most 5 iterations:
 
-| Task | Visible | Held-out | Iterations |
-|---|---|---|---|
-| `calc`, expression evaluator without `eval` | 3/3 | 13/13 | 1 |
-| `csv_row`, RFC 4180 line parser without `csv` | 3/3 | 9/9 | 1 |
-| `dates`, multi-format date parser with leap-year rules | 3/3 | 13/13 | 1 |
-| `duration`, `"1h 30m"` → seconds | 6/6 | 3/3 | 1 |
-| `roman`, integer → Roman numeral | 7/7 | 5/5 | 1 |
-| `slugify`, URL slugs with Turkish letters | 5/5 | 5/5 | 1 |
+- **spec**: the model reads the full written spec.
+- **blind**: the model gets only the function signature and learns the requirements from visible-test failures, the way a "make the failing tests pass" loop works.
 
-**What this shows, as it is:** with a complete written spec, Sonnet solved every task on the first attempt, so the fix loop never had to run and
-**no overfitting appeared**. The held-out tests are what let us say that with some confidence rather than trusting "3/3 visible". The tests themselves were checked against independent reference solutions before the run.
-The visible-only score would have looked identical for a solution that skipped leap years or escaped quotes; the held-out set is what tells them apart.
+The visible tests are deliberately thin (3 per task for the six newer tasks). The held-out tests cover what the spec says, and were checked against independent reference solutions before any run.
+To save quota, sonnet blind ran only on the five tasks where haiku blind missed held-out tests. The sonnet spec column is the earlier run of the first six tasks.
 
-Every prompt, raw reply, token count and attempt is saved in `tasks/<name>/recordings/live/` (`NN.py` + `trace.json`), and a test checks that
-replaying them reproduces the recorded result exactly.
+**Findings, as they came out:**
+
+- **With the written spec, 15 of 15 runs passed every held-out test, all on the first attempt.** Haiku solved even the hard tasks (regex subset, semver precedence, interval merging) with no feedback round.
+- **Blind, 14 of 14 runs reported "all visible tests pass", but only 4 passed every held-out test.** The 10 gaps ranged from 1 to 11 missed held-out cases.
+- **A stronger model did not close the gap.** On the same five tasks, sonnet blind scored about the same as haiku blind: 0 of 5 fully passed, 69% → 72% mean held-out score. Most misses were requirements the thin tests never pinned down (e.g. rejecting `03/05/2024`, semver validation rules), and no model can infer those from a passing suite.
+- **The loop did its narrow job.** 5 runs failed visible tests on the first attempt and were fixed after feedback, all within 2 iterations, and no run stalled. But fixing visible failures never turned an incomplete solution into a complete one: the number of tasks passing every held-out test did not go up in any column.
+
+The QA takeaway: a generate → verify → fix loop is only as good as its verifier. "Green" from a thin test suite was a false signal in 10 of 14 blind runs; the spec, or a held-out suite, is what catches it.
+
+Every prompt, raw reply, token count and attempt is saved in `tasks/<name>/recordings/live/<model>-<mode>/` (`NN.py` + `trace.json`). A test replays each cell and checks that it reproduces the recorded result exactly.
 
 ## Synthetic examples: what the loop does when things go wrong
 
-The live run did not exercise the failure paths, so three tasks also ship **synthetic** recordings: hand-written attempts, clearly labelled, not model output.
+The live runs never stalled, so three tasks also ship **synthetic** recordings: hand-written attempts, clearly labelled, not model output.
 They exist to demonstrate (and test) the loop's mechanics:
 
 ![Synthetic report](docs/report-synthetic.png)
@@ -48,8 +49,9 @@ They exist to demonstrate (and test) the loop's mechanics:
 ## Run it
 
 ```bash
-python -m loop_lab                          # replay the recorded live run (free, deterministic)
-python -m loop_lab --source synthetic       # replay the synthetic failure-path examples
+python -m loop_lab                              # experiment matrix from the recorded live runs (free, deterministic)
+python -m loop_lab --source live/haiku-blind    # card view of one recorded cell
+python -m loop_lab --source synthetic           # replay the synthetic failure-path examples
 # then open out/report.html
 ```
 
@@ -57,7 +59,7 @@ python -m loop_lab --source synthetic       # replay the synthetic failure-path 
 
 ```bash
 # Claude Code headless (`claude -p`): uses your existing Claude Code login, no API key
-python -m loop_lab --backend claude-cli --model sonnet --max-iters 5 --record
+python -m loop_lab --backend claude-cli --model haiku --mode blind --max-iters 5 --record
 
 # Anthropic API: key read from the environment only, never written to disk
 export ANTHROPIC_API_KEY=...
@@ -65,16 +67,17 @@ python -m loop_lab --backend api --model claude-sonnet-5-5
 ```
 
 The `claude-cli` backend calls `claude -p --output-format json --tools "" --no-session-persistence --strict-mcp-config` with a one-line system prompt
-from an empty temp directory, so the model sees only the loop's prompt: no tools, no project files. `--record` overwrites `tasks/<name>/recordings/live/`.
+from an empty temp directory, so the model sees only the loop's prompt: no tools, no project files. `--record` writes (and overwrites) `tasks/<name>/recordings/live/<model>-<mode>/`.
 
 ## Add a task
 
 ```
 tasks/<name>/
-  spec.md                 # the full requirements; all the model gets on the first turn
+  spec.md                 # the full requirements (spec mode)
+  interface.txt           # the function signature only (blind mode)
   visible_tests.py        # failures are fed back to the model
   heldout_tests.py        # never shown; observer only
-  recordings/live/        # written by --record
+  recordings/live/<cell>/ # written by --record, e.g. haiku-blind/
   recordings/synthetic/   # optional hand-written attempts (01.py, 02.py, …)
 ```
 

@@ -1,0 +1,60 @@
+{
+  "info": {
+    "backend": "claude-cli",
+    "model": "claude-cli, sonnet",
+    "mode": "blind",
+    "cell": "sonnet-blind",
+    "date": "2026-12-07",
+    "max_iters": 5
+  },
+  "task": "intervals",
+  "model": "claude-cli, sonnet",
+  "mode": "blind",
+  "iterations": [
+    {
+      "i": 1,
+      "code": "def merge(intervals: list[tuple[int, int]]) -> list[tuple[int, int]]:\n    \"\"\"Merge overlapping (or touching) intervals and return a sorted list.\"\"\"\n    if not intervals:\n        return []\n    normalized = [(min(a, b), max(a, b)) for a, b in intervals]\n    normalized.sort()\n    result = []\n    cur_start, cur_end = normalized[0]\n    for start, end in normalized[1:]:\n        if start <= cur_end:\n            if end > cur_end:\n                cur_end = end\n        else:\n            result.append((cur_start, cur_end))\n            cur_start, cur_end = start, end\n    result.append((cur_start, cur_end))\n    return result\n",
+      "visible": {
+        "passed": 3,
+        "total": 3,
+        "failures": []
+      },
+      "heldout": {
+        "passed": 11,
+        "total": 12,
+        "failures": [
+          {
+            "test": "test_invalid",
+            "message": "(5, 3): expected ValueError, nothing raised"
+          }
+        ]
+      },
+      "prompt": "You are writing a Python module named solution.py.\n\n## Interface\ndef merge(intervals: list[tuple[int, int]]) -> list[tuple[int, int]]\n\nThe requirements are not written down. Infer them from the function name and, later, from test failures.\n\nReply with the full contents of solution.py in one ```python code block.",
+      "response": "```python\ndef merge(intervals: list[tuple[int, int]]) -> list[tuple[int, int]]:\n    \"\"\"Merge overlapping (or touching) intervals and return a sorted list.\"\"\"\n    if not intervals:\n        return []\n    normalized = [(min(a, b), max(a, b)) for a, b in intervals]\n    normalized.sort()\n    result = []\n    cur_start, cur_end = normalized[0]\n    for start, end in normalized[1:]:\n        if start <= cur_end:\n            if end > cur_end:\n                cur_end = end\n        else:\n            result.append((cur_start, cur_end))\n            cur_start, cur_end = start, end\n    result.append((cur_start, cur_end))\n    return result\n```",
+      "usage": {
+        "input_tokens": 738,
+        "output_tokens": 241,
+        "duration_ms": 2399,
+        "models": [
+          "claude-sonnet-5-5"
+        ]
+      }
+    }
+  ],
+  "stop_reason": "visible_tests_pass",
+  "final_visible": {
+    "passed": 3,
+    "total": 3,
+    "failures": []
+  },
+  "final_heldout": {
+    "passed": 11,
+    "total": 12,
+    "failures": [
+      {
+        "test": "test_invalid",
+        "message": "(5, 3): expected ValueError, nothing raised"
+      }
+    ]
+  }
+}

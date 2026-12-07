@@ -130,3 +130,138 @@ The loop only sees visible-test failures; held-out tests are an independent chec
 <div class="grid-cards">{''.join(card(t) for t in traces)}</div>
 <footer>Mode: {html.escape(mode)}. {_mode_note(mode)}</footer>
 </main></body></html>"""
+
+
+# ---------------------------------------------------------------- matrix view
+
+COLUMNS = ["haiku-spec", "haiku-blind", "sonnet-spec", "sonnet-blind"]
+
+
+def _full(v: dict) -> bool:
+    return v["total"] > 0 and v["passed"] == v["total"]
+
+
+def classify(trace: dict) -> tuple[str, str]:
+    """(css class, label) for one run."""
+    n = len(trace["iterations"])
+    if trace["stop_reason"] == "visible_tests_pass":
+        if not _full(trace["final_heldout"]):
+            return "warn", "overfit"
+        return ("ok", "first try") if n == 1 else ("ok", f"fixed in {n}")
+    if trace["stop_reason"] == "no_progress":
+        return "bad", "stalled"
+    return "bad", "budget out"
+
+
+def column_stats(runs: list[dict]) -> dict:
+    first = [r["iterations"][0] for r in runs]
+    return {
+        "n": len(runs),
+        "first_visible": sum(_full(i["visible"]) for i in first),
+        "final_visible": sum(_full(r["final_visible"]) for r in runs),
+        "first_heldout": sum(_full(i["heldout"]) for i in first),
+        "final_heldout": sum(_full(r["final_heldout"]) for r in runs),
+        "first_rate": sum(_pct(i["heldout"]) for i in first) / len(runs) if runs else 0,
+        "final_rate": sum(_pct(r["final_heldout"]) for r in runs) / len(runs) if runs else 0,
+        "overfit": sum(classify(r)[1] == "overfit" for r in runs),
+        "stuck": sum(classify(r)[1] in ("stalled", "budget out") for r in runs),
+    }
+
+
+def headline(stats: dict[str, dict]) -> list[str]:
+    """Findings computed from the data, strongest first. No hand-written claims."""
+    out = []
+    by_mode = {}
+    for c, s in stats.items():
+        m = c.rsplit("-", 1)[-1]
+        agg = by_mode.setdefault(m, {"n": 0, "full": 0, "vis": 0})
+        agg["n"] += s["n"]; agg["full"] += s["final_heldout"]; agg["vis"] += s["final_visible"]
+    if {"spec", "blind"} <= by_mode.keys():
+        sp, bl = by_mode["spec"], by_mode["blind"]
+        out.append(f"With the written spec, {sp['full']} of {sp['n']} runs passed every held-out test. "
+                   f"Blind (tests only), {bl['vis']} of {bl['n']} runs passed every visible test "
+                   f"but only {bl['full']} passed every held-out test.")
+    gains = sorted(((s["final_heldout"] - s["first_heldout"], c) for c, s in stats.items() if s["n"]), reverse=True)
+    if gains and gains[0][0] > 0:
+        g, c = gains[0]
+        s = stats[c]
+        out.append(f"The feedback loop raised {c.replace('-', ' · ')} from {s['first_heldout']}/{s['n']} to "
+                   f"{s['final_heldout']}/{s['n']} tasks passing every held-out test "
+                   f"(mean held-out score {s['first_rate'] * 100:.0f}% → {s['final_rate'] * 100:.0f}%).")
+    else:
+        out.append("The feedback loop did not raise the number of tasks passing every held-out test in any column.")
+    vis_fixed = sum(s["final_visible"] - s["first_visible"] for s in stats.values())
+    if vis_fixed > 0:
+        out.append(f"The loop did fix visible-test failures: {vis_fixed} runs failed visible tests on the first "
+                   f"attempt and passed them after feedback.")
+    blind_over = sum(s["overfit"] for c, s in stats.items() if c.endswith("blind"))
+    spec_over = sum(s["overfit"] for c, s in stats.items() if c.endswith("spec"))
+    blind_n = sum(s["n"] for c, s in stats.items() if c.endswith("blind"))
+    spec_n = sum(s["n"] for c, s in stats.items() if c.endswith("spec"))
+    if blind_n or spec_n:
+        out.append(f"Overfit (all visible tests pass, some held-out tests fail): {blind_over} of {blind_n} blind runs, "
+                   f"{spec_over} of {spec_n} spec runs.")
+    stuck = sum(s["stuck"] for s in stats.values())
+    total = sum(s["n"] for s in stats.values())
+    out.append(f"{stuck} of {total} runs stopped without passing the visible tests (stalled or out of budget).")
+    return out
+
+
+def _cell_html(trace: dict | None) -> str:
+    if trace is None:
+        return '<td class="na">not run</td>'
+    cls, label = classify(trace)
+    first, v, h = trace["iterations"][0]["heldout"], trace["final_visible"], trace["final_heldout"]
+    shift = f'{first["passed"]}→{h["passed"]}' if first["passed"] != h["passed"] else f'{h["passed"]}'
+    return (f'<td><span class="tag {cls}">{label}</span>'
+            f'<div class="nums">{len(trace["iterations"])} it · vis {v["passed"]}/{v["total"]} · '
+            f'held {shift}/{h["total"]}</div></td>')
+
+
+def render_matrix(results: dict[str, dict[str, dict]], note: str = "") -> str:
+    cols = [c for c in COLUMNS if any(c in r for r in results.values())]
+    cols += sorted({c for r in results.values() for c in r} - set(cols))
+    stats = {c: column_stats([r[c] for r in results.values() if c in r]) for c in cols}
+    lines = headline(stats)
+    head = "".join(f"<th>{html.escape(c.replace('-', ' · '))}</th>" for c in cols)
+    body = "".join(f"<tr><th class=task>{html.escape(t)}</th>{''.join(_cell_html(r.get(c)) for c in cols)}</tr>"
+                   for t, r in sorted(results.items()))
+
+    def srow(label, fn):
+        return f"<tr><th class=task>{label}</th>" + "".join(f"<td class=sum>{fn(stats[c])}</td>" for c in cols) + "</tr>"
+
+    summary = (srow("held-out all pass: 1st attempt → final",
+                    lambda s: f"{s['first_heldout']}/{s['n']} → <b>{s['final_heldout']}/{s['n']}</b>")
+               + srow("mean held-out score: 1st → final",
+                      lambda s: f"{s['first_rate'] * 100:.0f}% → <b>{s['final_rate'] * 100:.0f}%</b>")
+               + srow("overfit / stuck", lambda s: f"{s['overfit']} / {s['stuck']}"))
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loop Lab · experiment matrix</title><style>{CSS}{MATRIX_CSS}</style></head><body><main>
+<h1>Loop Lab · experiment matrix</h1>
+<p class="mode">live runs via claude-cli · one run per cell · ≤5 iterations</p>
+<p class="finding">{html.escape(lines[0])}</p>
+<ul class="findings">{''.join(f'<li>{html.escape(l)}</li>' for l in lines[1:])}</ul>
+<p class="lede"><b>spec</b>: the model reads the written spec. <b>blind</b>: it gets only the function signature and learns
+from visible-test failures. Held-out tests are never shown in either mode. “held a→b” = held-out tests passed on the first
+attempt → after the loop. To save quota, sonnet blind ran only where haiku blind missed held-out tests; the sonnet spec column is the earlier run of the first six tasks.</p>
+<table class="matrix"><thead><tr><th></th>{head}</tr></thead><tbody>{body}</tbody>
+<tfoot>{summary}</tfoot></table>
+<footer>{html.escape(note)}</footer>
+</main></body></html>"""
+
+
+MATRIX_CSS = """
+main{max-width:1240px}
+.finding{font-size:19px;font-weight:600;max-width:70ch;margin:8px 0 6px;line-height:1.35}
+.findings{color:var(--grey);margin:0 0 14px;padding-left:18px}
+table.matrix{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.matrix th,.matrix td{padding:8px 10px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.matrix thead th{border-top:0;font:600 13px ui-monospace,Consolas,monospace;color:var(--grey)}
+.matrix th.task{font:600 14px ui-monospace,Consolas,monospace;white-space:nowrap}
+.matrix tfoot th.task{font:600 12px system-ui;color:var(--grey);white-space:normal}
+.matrix tfoot td,.matrix tfoot th{background:color-mix(in srgb,var(--paper) 55%,var(--card))}
+.nums{font:12px ui-monospace,Consolas,monospace;color:var(--grey);margin-top:4px}
+td.na{color:var(--grey);font-size:12px;opacity:.7}
+td.sum{font:13px ui-monospace,Consolas,monospace}
+"""

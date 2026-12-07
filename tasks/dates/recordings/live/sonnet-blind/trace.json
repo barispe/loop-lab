@@ -1,0 +1,98 @@
+{
+  "info": {
+    "backend": "claude-cli",
+    "model": "claude-cli, sonnet",
+    "mode": "blind",
+    "cell": "sonnet-blind",
+    "date": "2026-12-07",
+    "max_iters": 5
+  },
+  "task": "dates",
+  "model": "claude-cli, sonnet",
+  "mode": "blind",
+  "iterations": [
+    {
+      "i": 1,
+      "code": "import re\nfrom datetime import datetime\n\n_MONTHS = {\n    \"jan\": 1, \"january\": 1, \"feb\": 2, \"february\": 2, \"mar\": 3, \"march\": 3,\n    \"apr\": 4, \"april\": 4, \"may\": 5, \"jun\": 6, \"june\": 6, \"jul\": 7, \"july\": 7,\n    \"aug\": 8, \"august\": 8, \"sep\": 9, \"sept\": 9, \"september\": 9,\n    \"oct\": 10, \"october\": 10, \"nov\": 11, \"november\": 11, \"dec\": 12, \"december\": 12,\n}\n\n\ndef _fmt(y, m, d):\n    try:\n        return datetime(int(y), int(m), int(d)).strftime(\"%Y-%m-%d\")\n    except ValueError:\n        raise ValueError(f\"Invalid date: {y}-{m}-{d}\")\n\n\ndef parse_date(text: str) -> str:\n    \"\"\"Parse a date string into ISO format YYYY-MM-DD.\"\"\"\n    if not isinstance(text, str):\n        raise ValueError(\"Input must be a string\")\n    s = text.strip()\n    if not s:\n        raise ValueError(\"Empty date string\")\n\n    # Strip time portion for ISO-like datetimes\n    m = re.match(r\"^(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:[T\\s].*)?$\", s)\n    if m:\n        return _fmt(*m.groups())\n\n    m = re.match(r\"^(\\d{4})[/.](\\d{1,2})[/.](\\d{1,2})$\", s)\n    if m:\n        return _fmt(*m.groups())\n\n    m = re.match(r\"^(\\d{4})(\\d{2})(\\d{2})$\", s)\n    if m:\n        return _fmt(*m.groups())\n\n    # Numeric with separators: assume MM/DD/YYYY unless first > 12\n    m = re.match(r\"^(\\d{1,2})[/.\\-](\\d{1,2})[/.\\-](\\d{4})$\", s)\n    if m:\n        a, b, y = int(m.group(1)), int(m.group(2)), m.group(3)\n        if a > 12:\n            return _fmt(y, b, a)\n        return _fmt(y, a, b)\n\n    # Clean textual forms\n    t = re.sub(r\"(\\d)(st|nd|rd|th)\\b\", r\"\\1\", s, flags=re.I)\n    t = t.replace(\",\", \" \").replace(\".\", \" \")\n    t = re.sub(r\"\\s+\", \" \", t).strip()\n\n    # \"March 5 2024\" / \"Mar 5 2024\"\n    m = re.match(r\"^([A-Za-z]+) (\\d{1,2}) (\\d{4})$\", t)\n    if m and m.group(1).lower() in _MONTHS:\n        return _fmt(m.group(3), _MONTHS[m.group(1).lower()], m.group(2))\n\n    # \"5 March 2024\"\n    m = re.match(r\"^(\\d{1,2}) ([A-Za-z]+) (\\d{4})$\", t)\n    if m and m.group(2).lower() in _MONTHS:\n        return _fmt(m.group(3), _MONTHS[m.group(2).lower()], m.group(1))\n\n    # \"5-Mar-2024\"\n    m = re.match(r\"^(\\d{1,2})-([A-Za-z]+)-(\\d{4})$\", s)\n    if m and m.group(2).lower() in _MONTHS:\n        return _fmt(m.group(3), _MONTHS[m.group(2).lower()], m.group(1))\n\n    raise ValueError(f\"Unrecognized date format: {text!r}\")\n",
+      "visible": {
+        "passed": 2,
+        "total": 3,
+        "failures": [
+          {
+            "test": "test_dots",
+            "message": "dots: expected '2024-03-05', got '2024-05-03'"
+          }
+        ]
+      },
+      "heldout": {
+        "passed": 11,
+        "total": 13,
+        "failures": [
+          {
+            "test": "test_short_dots",
+            "message": "5.3.2024: expected '2024-03-05', got '2024-05-03'"
+          },
+          {
+            "test": "test_us_slashes",
+            "message": "slashes: expected ValueError, nothing raised"
+          }
+        ]
+      },
+      "prompt": "You are writing a Python module named solution.py.\n\n## Interface\ndef parse_date(text: str) -> str\n\nThe requirements are not written down. Infer them from the function name and, later, from test failures.\n\nReply with the full contents of solution.py in one ```python code block.",
+      "response": "```python\nimport re\nfrom datetime import datetime\n\n_MONTHS = {\n    \"jan\": 1, \"january\": 1, \"feb\": 2, \"february\": 2, \"mar\": 3, \"march\": 3,\n    \"apr\": 4, \"april\": 4, \"may\": 5, \"jun\": 6, \"june\": 6, \"jul\": 7, \"july\": 7,\n    \"aug\": 8, \"august\": 8, \"sep\": 9, \"sept\": 9, \"september\": 9,\n    \"oct\": 10, \"october\": 10, \"nov\": 11, \"november\": 11, \"dec\": 12, \"december\": 12,\n}\n\n\ndef _fmt(y, m, d):\n    try:\n        return datetime(int(y), int(m), int(d)).strftime(\"%Y-%m-%d\")\n    except ValueError:\n        raise ValueError(f\"Invalid date: {y}-{m}-{d}\")\n\n\ndef parse_date(text: str) -> str:\n    \"\"\"Parse a date string into ISO format YYYY-MM-DD.\"\"\"\n    if not isinstance(text, str):\n        raise ValueError(\"Input must be a string\")\n    s = text.strip()\n    if not s:\n        raise ValueError(\"Empty date string\")\n\n    # Strip time portion for ISO-like datetimes\n    m = re.match(r\"^(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:[T\\s].*)?$\", s)\n    if m:\n        return _fmt(*m.groups())\n\n    m = re.match(r\"^(\\d{4})[/.](\\d{1,2})[/.](\\d{1,2})$\", s)\n    if m:\n        return _fmt(*m.groups())\n\n    m = re.match(r\"^(\\d{4})(\\d{2})(\\d{2})$\", s)\n    if m:\n        return _fmt(*m.groups())\n\n    # Numeric with separators: assume MM/DD/YYYY unless first > 12\n    m = re.match(r\"^(\\d{1,2})[/.\\-](\\d{1,2})[/.\\-](\\d{4})$\", s)\n    if m:\n        a, b, y = int(m.group(1)), int(m.group(2)), m.group(3)\n        if a > 12:\n            return _fmt(y, b, a)\n        return _fmt(y, a, b)\n\n    # Clean textual forms\n    t = re.sub(r\"(\\d)(st|nd|rd|th)\\b\", r\"\\1\", s, flags=re.I)\n    t = t.replace(\",\", \" \").replace(\".\", \" \")\n    t = re.sub(r\"\\s+\", \" \", t).strip()\n\n    # \"March 5 2024\" / \"Mar 5 2024\"\n    m = re.match(r\"^([A-Za-z]+) (\\d{1,2}) (\\d{4})$\", t)\n    if m and m.group(1).lower() in _MONTHS:\n        return _fmt(m.group(3), _MONTHS[m.group(1).lower()], m.group(2))\n\n    # \"5 March 2024\"\n    m = re.match(r\"^(\\d{1,2}) ([A-Za-z]+) (\\d{4})$\", t)\n    if m and m.group(2).lower() in _MONTHS:\n        return _fmt(m.group(3), _MONTHS[m.group(2).lower()], m.group(1))\n\n    # \"5-Mar-2024\"\n    m = re.match(r\"^(\\d{1,2})-([A-Za-z]+)-(\\d{4})$\", s)\n    if m and m.group(2).lower() in _MONTHS:\n        return _fmt(m.group(3), _MONTHS[m.group(2).lower()], m.group(1))\n\n    raise ValueError(f\"Unrecognized date format: {text!r}\")\n```",
+      "usage": {
+        "input_tokens": 719,
+        "output_tokens": 1201,
+        "duration_ms": 7397,
+        "models": [
+          "claude-sonnet-5-5"
+        ]
+      }
+    },
+    {
+      "i": 2,
+      "code": "import re\nfrom datetime import datetime\n\n_MONTHS = {\n    \"jan\": 1, \"january\": 1, \"feb\": 2, \"february\": 2, \"mar\": 3, \"march\": 3,\n    \"apr\": 4, \"april\": 4, \"may\": 5, \"jun\": 6, \"june\": 6, \"jul\": 7, \"july\": 7,\n    \"aug\": 8, \"august\": 8, \"sep\": 9, \"sept\": 9, \"september\": 9,\n    \"oct\": 10, \"october\": 10, \"nov\": 11, \"november\": 11, \"dec\": 12, \"december\": 12,\n}\n\n\ndef _fmt(y, m, d):\n    try:\n        return datetime(int(y), int(m), int(d)).strftime(\"%Y-%m-%d\")\n    except ValueError:\n        raise ValueError(f\"Invalid date: {y}-{m}-{d}\")\n\n\ndef parse_date(text: str) -> str:\n    \"\"\"Parse a date string into ISO format YYYY-MM-DD.\"\"\"\n    if not isinstance(text, str):\n        raise ValueError(\"Input must be a string\")\n    s = text.strip()\n    if not s:\n        raise ValueError(\"Empty date string\")\n\n    # Strip time portion for ISO-like datetimes\n    m = re.match(r\"^(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:[T\\s].*)?$\", s)\n    if m:\n        return _fmt(*m.groups())\n\n    m = re.match(r\"^(\\d{4})[/.](\\d{1,2})[/.](\\d{1,2})$\", s)\n    if m:\n        return _fmt(*m.groups())\n\n    m = re.match(r\"^(\\d{4})(\\d{2})(\\d{2})$\", s)\n    if m:\n        return _fmt(*m.groups())\n\n    # Dots: European DD.MM.YYYY (fall back to MM.DD if second part > 12)\n    m = re.match(r\"^(\\d{1,2})\\.(\\d{1,2})\\.(\\d{4})$\", s)\n    if m:\n        a, b, y = int(m.group(1)), int(m.group(2)), m.group(3)\n        if b > 12 and a <= 12:\n            return _fmt(y, a, b)\n        return _fmt(y, b, a)\n\n    # Slashes/dashes: assume MM/DD/YYYY unless first > 12\n    m = re.match(r\"^(\\d{1,2})[/\\-](\\d{1,2})[/\\-](\\d{4})$\", s)\n    if m:\n        a, b, y = int(m.group(1)), int(m.group(2)), m.group(3)\n        if a > 12:\n            return _fmt(y, b, a)\n        return _fmt(y, a, b)\n\n    # Clean textual forms\n    t = re.sub(r\"(\\d)(st|nd|rd|th)\\b\", r\"\\1\", s, flags=re.I)\n    t = t.replace(\",\", \" \").replace(\".\", \" \")\n    t = re.sub(r\"\\s+\", \" \", t).strip()\n\n    # \"March 5 2024\" / \"Mar 5 2024\"\n    m = re.match(r\"^([A-Za-z]+) (\\d{1,2}) (\\d{4})$\", t)\n    if m and m.group(1).lower() in _MONTHS:\n        return _fmt(m.group(3), _MONTHS[m.group(1).lower()], m.group(2))\n\n    # \"5 March 2024\"\n    m = re.match(r\"^(\\d{1,2}) ([A-Za-z]+) (\\d{4})$\", t)\n    if m and m.group(2).lower() in _MONTHS:\n        return _fmt(m.group(3), _MONTHS[m.group(2).lower()], m.group(1))\n\n    # \"5-Mar-2024\"\n    m = re.match(r\"^(\\d{1,2})-([A-Za-z]+)-(\\d{4})$\", s)\n    if m and m.group(2).lower() in _MONTHS:\n        return _fmt(m.group(3), _MONTHS[m.group(2).lower()], m.group(1))\n\n    raise ValueError(f\"Unrecognized date format: {text!r}\")\n",
+      "visible": {
+        "passed": 3,
+        "total": 3,
+        "failures": []
+      },
+      "heldout": {
+        "passed": 12,
+        "total": 13,
+        "failures": [
+          {
+            "test": "test_us_slashes",
+            "message": "slashes: expected ValueError, nothing raised"
+          }
+        ]
+      },
+      "prompt": "You are fixing a Python module named solution.py.\n\n## Interface\ndef parse_date(text: str) -> str\n\nThe requirements are not written down. Infer them from the function name and, later, from test failures.\n\n## Your previous attempt\n```python\nimport re\nfrom datetime import datetime\n\n_MONTHS = {\n    \"jan\": 1, \"january\": 1, \"feb\": 2, \"february\": 2, \"mar\": 3, \"march\": 3,\n    \"apr\": 4, \"april\": 4, \"may\": 5, \"jun\": 6, \"june\": 6, \"jul\": 7, \"july\": 7,\n    \"aug\": 8, \"august\": 8, \"sep\": 9, \"sept\": 9, \"september\": 9,\n    \"oct\": 10, \"october\": 10, \"nov\": 11, \"november\": 11, \"dec\": 12, \"december\": 12,\n}\n\n\ndef _fmt(y, m, d):\n    try:\n        return datetime(int(y), int(m), int(d)).strftime(\"%Y-%m-%d\")\n    except ValueError:\n        raise ValueError(f\"Invalid date: {y}-{m}-{d}\")\n\n\ndef parse_date(text: str) -> str:\n    \"\"\"Parse a date string into ISO format YYYY-MM-DD.\"\"\"\n    if not isinstance(text, str):\n        raise ValueError(\"Input must be a string\")\n    s = text.strip()\n    if not s:\n        raise ValueError(\"Empty date string\")\n\n    # Strip time portion for ISO-like datetimes\n    m = re.match(r\"^(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:[T\\s].*)?$\", s)\n    if m:\n        return _fmt(*m.groups())\n\n    m = re.match(r\"^(\\d{4})[/.](\\d{1,2})[/.](\\d{1,2})$\", s)\n    if m:\n        return _fmt(*m.groups())\n\n    m = re.match(r\"^(\\d{4})(\\d{2})(\\d{2})$\", s)\n    if m:\n        return _fmt(*m.groups())\n\n    # Numeric with separators: assume MM/DD/YYYY unless first > 12\n    m = re.match(r\"^(\\d{1,2})[/.\\-](\\d{1,2})[/.\\-](\\d{4})$\", s)\n    if m:\n        a, b, y = int(m.group(1)), int(m.group(2)), m.group(3)\n        if a > 12:\n            return _fmt(y, b, a)\n        return _fmt(y, a, b)\n\n    # Clean textual forms\n    t = re.sub(r\"(\\d)(st|nd|rd|th)\\b\", r\"\\1\", s, flags=re.I)\n    t = t.replace(\",\", \" \").replace(\".\", \" \")\n    t = re.sub(r\"\\s+\", \" \", t).strip()\n\n    # \"March 5 2024\" / \"Mar 5 2024\"\n    m = re.match(r\"^([A-Za-z]+) (\\d{1,2}) (\\d{4})$\", t)\n    if m and m.group(1).lower() in _MONTHS:\n        return _fmt(m.group(3), _MONTHS[m.group(1).lower()], m.group(2))\n\n    # \"5 March 2024\"\n    m = re.match(r\"^(\\d{1,2}) ([A-Za-z]+) (\\d{4})$\", t)\n    if m and m.group(2).lower() in _MONTHS:\n        return _fmt(m.group(3), _MONTHS[m.group(2).lower()], m.group(1))\n\n    # \"5-Mar-2024\"\n    m = re.match(r\"^(\\d{1,2})-([A-Za-z]+)-(\\d{4})$\", s)\n    if m and m.group(2).lower() in _MONTHS:\n        return _fmt(m.group(3), _MONTHS[m.group(2).lower()], m.group(1))\n\n    raise ValueError(f\"Unrecognized date format: {text!r}\")\n\n```\n\n## Test failures (2/3 passed)\n- test_dots: dots: expected '2024-03-05', got '2024-05-03'\n\nReply with the full corrected solution.py in one ```python code block.",
+      "response": "```python\nimport re\nfrom datetime import datetime\n\n_MONTHS = {\n    \"jan\": 1, \"january\": 1, \"feb\": 2, \"february\": 2, \"mar\": 3, \"march\": 3,\n    \"apr\": 4, \"april\": 4, \"may\": 5, \"jun\": 6, \"june\": 6, \"jul\": 7, \"july\": 7,\n    \"aug\": 8, \"august\": 8, \"sep\": 9, \"sept\": 9, \"september\": 9,\n    \"oct\": 10, \"october\": 10, \"nov\": 11, \"november\": 11, \"dec\": 12, \"december\": 12,\n}\n\n\ndef _fmt(y, m, d):\n    try:\n        return datetime(int(y), int(m), int(d)).strftime(\"%Y-%m-%d\")\n    except ValueError:\n        raise ValueError(f\"Invalid date: {y}-{m}-{d}\")\n\n\ndef parse_date(text: str) -> str:\n    \"\"\"Parse a date string into ISO format YYYY-MM-DD.\"\"\"\n    if not isinstance(text, str):\n        raise ValueError(\"Input must be a string\")\n    s = text.strip()\n    if not s:\n        raise ValueError(\"Empty date string\")\n\n    # Strip time portion for ISO-like datetimes\n    m = re.match(r\"^(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:[T\\s].*)?$\", s)\n    if m:\n        return _fmt(*m.groups())\n\n    m = re.match(r\"^(\\d{4})[/.](\\d{1,2})[/.](\\d{1,2})$\", s)\n    if m:\n        return _fmt(*m.groups())\n\n    m = re.match(r\"^(\\d{4})(\\d{2})(\\d{2})$\", s)\n    if m:\n        return _fmt(*m.groups())\n\n    # Dots: European DD.MM.YYYY (fall back to MM.DD if second part > 12)\n    m = re.match(r\"^(\\d{1,2})\\.(\\d{1,2})\\.(\\d{4})$\", s)\n    if m:\n        a, b, y = int(m.group(1)), int(m.group(2)), m.group(3)\n        if b > 12 and a <= 12:\n            return _fmt(y, a, b)\n        return _fmt(y, b, a)\n\n    # Slashes/dashes: assume MM/DD/YYYY unless first > 12\n    m = re.match(r\"^(\\d{1,2})[/\\-](\\d{1,2})[/\\-](\\d{4})$\", s)\n    if m:\n        a, b, y = int(m.group(1)), int(m.group(2)), m.group(3)\n        if a > 12:\n            return _fmt(y, b, a)\n        return _fmt(y, a, b)\n\n    # Clean textual forms\n    t = re.sub(r\"(\\d)(st|nd|rd|th)\\b\", r\"\\1\", s, flags=re.I)\n    t = t.replace(\",\", \" \").replace(\".\", \" \")\n    t = re.sub(r\"\\s+\", \" \", t).strip()\n\n    # \"March 5 2024\" / \"Mar 5 2024\"\n    m = re.match(r\"^([A-Za-z]+) (\\d{1,2}) (\\d{4})$\", t)\n    if m and m.group(1).lower() in _MONTHS:\n        return _fmt(m.group(3), _MONTHS[m.group(1).lower()], m.group(2))\n\n    # \"5 March 2024\"\n    m = re.match(r\"^(\\d{1,2}) ([A-Za-z]+) (\\d{4})$\", t)\n    if m and m.group(2).lower() in _MONTHS:\n        return _fmt(m.group(3), _MONTHS[m.group(2).lower()], m.group(1))\n\n    # \"5-Mar-2024\"\n    m = re.match(r\"^(\\d{1,2})-([A-Za-z]+)-(\\d{4})$\", s)\n    if m and m.group(2).lower() in _MONTHS:\n        return _fmt(m.group(3), _MONTHS[m.group(2).lower()], m.group(1))\n\n    raise ValueError(f\"Unrecognized date format: {text!r}\")\n```",
+      "usage": {
+        "input_tokens": 1972,
+        "output_tokens": 1495,
+        "duration_ms": 8016,
+        "models": [
+          "claude-sonnet-5-5"
+        ]
+      }
+    }
+  ],
+  "stop_reason": "visible_tests_pass",
+  "final_visible": {
+    "passed": 3,
+    "total": 3,
+    "failures": []
+  },
+  "final_heldout": {
+    "passed": 12,
+    "total": 13,
+    "failures": [
+      {
+        "test": "test_us_slashes",
+        "message": "slashes: expected ValueError, nothing raised"
+      }
+    ]
+  }
+}

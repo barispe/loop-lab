@@ -3,10 +3,13 @@
     "backend": "claude-cli",
     "model": "claude-cli, sonnet",
     "date": "2026-12-07",
-    "max_iters": 5
+    "max_iters": 5,
+    "mode": "spec",
+    "cell": "sonnet-spec"
   },
   "task": "dates",
   "model": "claude-cli, sonnet",
+  "mode": "spec",
   "iterations": [
     {
       "i": 1,

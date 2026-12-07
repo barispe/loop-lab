@@ -1,0 +1,98 @@
+{
+  "info": {
+    "backend": "claude-cli",
+    "model": "claude-cli, haiku",
+    "mode": "blind",
+    "cell": "haiku-blind",
+    "date": "2026-12-07",
+    "max_iters": 5
+  },
+  "task": "dates",
+  "model": "claude-cli, haiku",
+  "mode": "blind",
+  "iterations": [
+    {
+      "i": 1,
+      "code": "import re\nfrom datetime import datetime\n\n_MONTHS = {\n    \"jan\": 1, \"feb\": 2, \"mar\": 3, \"apr\": 4, \"may\": 5, \"jun\": 6,\n    \"jul\": 7, \"aug\": 8, \"sep\": 9, \"sept\": 9, \"oct\": 10, \"nov\": 11, \"dec\": 12,\n    \"january\": 1, \"february\": 2, \"march\": 3, \"april\": 4, \"june\": 6,\n    \"july\": 7, \"august\": 8, \"september\": 9, \"october\": 10,\n    \"november\": 11, \"december\": 12,\n}\n\n\ndef _build(year: int, month: int, day: int) -> str:\n    try:\n        return datetime(year, month, day).strftime(\"%Y-%m-%d\")\n    except ValueError as exc:\n        raise ValueError(f\"invalid date: {year:04d}-{month:02d}-{day:02d}\") from exc\n\n\ndef parse_date(text: str) -> str:\n    \"\"\"Parse a date found in `text` and return it as 'YYYY-MM-DD'.\n\n    Supported forms (case-insensitive, surrounding text is ignored):\n      - ISO-like:        2024-03-05, 2024/03/05, 2024.03.05, 20240305\n      - Numeric:         03/05/2024, 03-05-2024, 03.05.2024\n                         (MM/DD/YYYY preferred; DD/MM/YYYY used when the\n                          first field cannot be a month)\n      - Month names:     March 5, 2024 | Mar 5 2024 | 5 March 2024 | 5-Mar-2024\n\n    Raises ValueError if no valid date can be found.\n    \"\"\"\n    if not isinstance(text, str):\n        raise ValueError(\"text must be a string\")\n\n    s = text.strip()\n    if not s:\n        raise ValueError(\"no date found in empty text\")\n\n    # ISO-like: YYYY-MM-DD, YYYY/MM/DD, YYYY.MM.DD (optionally followed by time)\n    m = re.search(r\"\\b(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})\\b\", s)\n    if m:\n        return _build(int(m.group(1)), int(m.group(2)), int(m.group(3)))\n\n    # Compact: YYYYMMDD\n    m = re.search(r\"\\b(\\d{4})(\\d{2})(\\d{2})\\b\", s)\n    if m:\n        return _build(int(m.group(1)), int(m.group(2)), int(m.group(3)))\n\n    # Numeric with separators: first/second/year\n    m = re.search(r\"\\b(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})\\b\", s)\n    if m:\n        a, b, year = int(m.group(1)), int(m.group(2)), int(m.group(3))\n        if a <= 12:\n            # Treat as MM/DD/YYYY\n            return _build(year, a, b)\n        # First field cannot be a month, so treat as DD/MM/YYYY\n        return _build(year, b, a)\n\n    # Month name, day, year: \"March 5, 2024\", \"Mar 5 2024\", \"Mar-5-2024\"\n    month_alt = \"|\".join(sorted(_MONTHS, key=len, reverse=True))\n    m = re.search(\n        rf\"\\b({month_alt})\\.?[\\s\\-]+(\\d{{1,2}})(?:st|nd|rd|th)?,?[\\s\\-]+(\\d{{4}})\\b\",\n        s,\n        re.IGNORECASE,\n    )\n    if m:\n        return _build(int(m.group(3)), _MONTHS[m.group(1).lower()], int(m.group(2)))\n\n    # Day, month name, year: \"5 March 2024\", \"5-Mar-2024\"\n    m = re.search(\n        rf\"\\b(\\d{{1,2}})(?:st|nd|rd|th)?[\\s\\-]+({month_alt})\\.?[\\s\\-]+(\\d{{4}})\\b\",\n        s,\n        re.IGNORECASE,\n    )\n    if m:\n        return _build(int(m.group(3)), _MONTHS[m.group(2).lower()], int(m.group(1)))\n\n    raise ValueError(f\"no recognizable date in: {text!r}\")\n",
+      "visible": {
+        "passed": 2,
+        "total": 3,
+        "failures": [
+          {
+            "test": "test_dots",
+            "message": "dots: expected '2024-03-05', got '2024-05-03'"
+          }
+        ]
+      },
+      "heldout": {
+        "passed": 11,
+        "total": 13,
+        "failures": [
+          {
+            "test": "test_short_dots",
+            "message": "5.3.2024: expected '2024-03-05', got '2024-05-03'"
+          },
+          {
+            "test": "test_us_slashes",
+            "message": "slashes: expected ValueError, nothing raised"
+          }
+        ]
+      },
+      "prompt": "You are writing a Python module named solution.py.\n\n## Interface\ndef parse_date(text: str) -> str\n\nThe requirements are not written down. Infer them from the function name and, later, from test failures.\n\nReply with the full contents of solution.py in one ```python code block.",
+      "response": "```python\nimport re\nfrom datetime import datetime\n\n_MONTHS = {\n    \"jan\": 1, \"feb\": 2, \"mar\": 3, \"apr\": 4, \"may\": 5, \"jun\": 6,\n    \"jul\": 7, \"aug\": 8, \"sep\": 9, \"sept\": 9, \"oct\": 10, \"nov\": 11, \"dec\": 12,\n    \"january\": 1, \"february\": 2, \"march\": 3, \"april\": 4, \"june\": 6,\n    \"july\": 7, \"august\": 8, \"september\": 9, \"october\": 10,\n    \"november\": 11, \"december\": 12,\n}\n\n\ndef _build(year: int, month: int, day: int) -> str:\n    try:\n        return datetime(year, month, day).strftime(\"%Y-%m-%d\")\n    except ValueError as exc:\n        raise ValueError(f\"invalid date: {year:04d}-{month:02d}-{day:02d}\") from exc\n\n\ndef parse_date(text: str) -> str:\n    \"\"\"Parse a date found in `text` and return it as 'YYYY-MM-DD'.\n\n    Supported forms (case-insensitive, surrounding text is ignored):\n      - ISO-like:        2024-03-05, 2024/03/05, 2024.03.05, 20240305\n      - Numeric:         03/05/2024, 03-05-2024, 03.05.2024\n                         (MM/DD/YYYY preferred; DD/MM/YYYY used when the\n                          first field cannot be a month)\n      - Month names:     March 5, 2024 | Mar 5 2024 | 5 March 2024 | 5-Mar-2024\n\n    Raises ValueError if no valid date can be found.\n    \"\"\"\n    if not isinstance(text, str):\n        raise ValueError(\"text must be a string\")\n\n    s = text.strip()\n    if not s:\n        raise ValueError(\"no date found in empty text\")\n\n    # ISO-like: YYYY-MM-DD, YYYY/MM/DD, YYYY.MM.DD (optionally followed by time)\n    m = re.search(r\"\\b(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})\\b\", s)\n    if m:\n        return _build(int(m.group(1)), int(m.group(2)), int(m.group(3)))\n\n    # Compact: YYYYMMDD\n    m = re.search(r\"\\b(\\d{4})(\\d{2})(\\d{2})\\b\", s)\n    if m:\n        return _build(int(m.group(1)), int(m.group(2)), int(m.group(3)))\n\n    # Numeric with separators: first/second/year\n    m = re.search(r\"\\b(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})\\b\", s)\n    if m:\n        a, b, year = int(m.group(1)), int(m.group(2)), int(m.group(3))\n        if a <= 12:\n            # Treat as MM/DD/YYYY\n            return _build(year, a, b)\n        # First field cannot be a month, so treat as DD/MM/YYYY\n        return _build(year, b, a)\n\n    # Month name, day, year: \"March 5, 2024\", \"Mar 5 2024\", \"Mar-5-2024\"\n    month_alt = \"|\".join(sorted(_MONTHS, key=len, reverse=True))\n    m = re.search(\n        rf\"\\b({month_alt})\\.?[\\s\\-]+(\\d{{1,2}})(?:st|nd|rd|th)?,?[\\s\\-]+(\\d{{4}})\\b\",\n        s,\n        re.IGNORECASE,\n    )\n    if m:\n        return _build(int(m.group(3)), _MONTHS[m.group(1).lower()], int(m.group(2)))\n\n    # Day, month name, year: \"5 March 2024\", \"5-Mar-2024\"\n    m = re.search(\n        rf\"\\b(\\d{{1,2}})(?:st|nd|rd|th)?[\\s\\-]+({month_alt})\\.?[\\s\\-]+(\\d{{4}})\\b\",\n        s,\n        re.IGNORECASE,\n    )\n    if m:\n        return _build(int(m.group(3)), _MONTHS[m.group(2).lower()], int(m.group(1)))\n\n    raise ValueError(f\"no recognizable date in: {text!r}\")\n```",
+      "usage": {
+        "input_tokens": 739,
+        "output_tokens": 1792,
+        "duration_ms": 7351,
+        "models": [
+          "claude-haiku-5-5"
+        ]
+      }
+    },
+    {
+      "i": 2,
+      "code": "import re\nfrom datetime import datetime\n\n_MONTHS = {\n    \"jan\": 1, \"feb\": 2, \"mar\": 3, \"apr\": 4, \"may\": 5, \"jun\": 6,\n    \"jul\": 7, \"aug\": 8, \"sep\": 9, \"sept\": 9, \"oct\": 10, \"nov\": 11, \"dec\": 12,\n    \"january\": 1, \"february\": 2, \"march\": 3, \"april\": 4, \"june\": 6,\n    \"july\": 7, \"august\": 8, \"september\": 9, \"october\": 10,\n    \"november\": 11, \"december\": 12,\n}\n\n\ndef _build(year: int, month: int, day: int) -> str:\n    try:\n        return datetime(year, month, day).strftime(\"%Y-%m-%d\")\n    except ValueError as exc:\n        raise ValueError(f\"invalid date: {year:04d}-{month:02d}-{day:02d}\") from exc\n\n\ndef _try_build(year: int, month: int, day: int):\n    try:\n        return _build(year, month, day)\n    except ValueError:\n        return None\n\n\ndef parse_date(text: str) -> str:\n    \"\"\"Parse a date found in `text` and return it as 'YYYY-MM-DD'.\n\n    Supported forms (case-insensitive, surrounding text is ignored):\n      - ISO-like:        2024-03-05, 2024/03/05, 2024.03.05, 20240305\n      - Numeric slash/dash: 03/05/2024, 03-05-2024\n                         (MM/DD/YYYY preferred; DD/MM/YYYY used when the\n                          first field cannot be a month)\n      - Numeric dotted:  05.03.2024  (DD.MM.YYYY, European convention;\n                          MM.DD.YYYY used when the first field cannot be a day)\n      - Month names:     March 5, 2024 | Mar 5 2024 | 5 March 2024 | 5-Mar-2024\n\n    Raises ValueError if no valid date can be found.\n    \"\"\"\n    if not isinstance(text, str):\n        raise ValueError(\"text must be a string\")\n\n    s = text.strip()\n    if not s:\n        raise ValueError(\"no date found in empty text\")\n\n    # ISO-like: YYYY-MM-DD, YYYY/MM/DD, YYYY.MM.DD\n    m = re.search(r\"\\b(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})\\b\", s)\n    if m:\n        return _build(int(m.group(1)), int(m.group(2)), int(m.group(3)))\n\n    # Compact: YYYYMMDD\n    m = re.search(r\"\\b(\\d{4})(\\d{2})(\\d{2})\\b\", s)\n    if m:\n        return _build(int(m.group(1)), int(m.group(2)), int(m.group(3)))\n\n    # Dotted numeric: DD.MM.YYYY (day-first), falling back to MM.DD.YYYY\n    m = re.search(r\"\\b(\\d{1,2})\\.(\\d{1,2})\\.(\\d{4})\\b\", s)\n    if m:\n        a, b, year = int(m.group(1)), int(m.group(2)), int(m.group(3))\n        result = _try_build(year, b, a)  # DD.MM.YYYY\n        if result is None:\n            result = _try_build(year, a, b)  # MM.DD.YYYY\n        if result is None:\n            raise ValueError(f\"invalid date in: {text!r}\")\n        return result\n\n    # Numeric with slashes/dashes: MM/DD/YYYY, falling back to DD/MM/YYYY\n    m = re.search(r\"\\b(\\d{1,2})[-/](\\d{1,2})[-/](\\d{4})\\b\", s)\n    if m:\n        a, b, year = int(m.group(1)), int(m.group(2)), int(m.group(3))\n        if a <= 12:\n            return _build(year, a, b)\n        return _build(year, b, a)\n\n    # Month name, day, year: \"March 5, 2024\", \"Mar 5 2024\", \"Mar-5-2024\"\n    month_alt = \"|\".join(sorted(_MONTHS, key=len, reverse=True))\n    m = re.search(\n        rf\"\\b({month_alt})\\.?[\\s\\-]+(\\d{{1,2}})(?:st|nd|rd|th)?,?[\\s\\-]+(\\d{{4}})\\b\",\n        s,\n        re.IGNORECASE,\n    )\n    if m:\n        return _build(int(m.group(3)), _MONTHS[m.group(1).lower()], int(m.group(2)))\n\n    # Day, month name, year: \"5 March 2024\", \"5-Mar-2024\"\n    m = re.search(\n        rf\"\\b(\\d{{1,2}})(?:st|nd|rd|th)?[\\s\\-]+({month_alt})\\.?[\\s\\-]+(\\d{{4}})\\b\",\n        s,\n        re.IGNORECASE,\n    )\n    if m:\n        return _build(int(m.group(3)), _MONTHS[m.group(2).lower()], int(m.group(1)))\n\n    raise ValueError(f\"no recognizable date in: {text!r}\")\n",
+      "visible": {
+        "passed": 3,
+        "total": 3,
+        "failures": []
+      },
+      "heldout": {
+        "passed": 12,
+        "total": 13,
+        "failures": [
+          {
+            "test": "test_us_slashes",
+            "message": "slashes: expected ValueError, nothing raised"
+          }
+        ]
+      },
+      "prompt": "You are fixing a Python module named solution.py.\n\n## Interface\ndef parse_date(text: str) -> str\n\nThe requirements are not written down. Infer them from the function name and, later, from test failures.\n\n## Your previous attempt\n```python\nimport re\nfrom datetime import datetime\n\n_MONTHS = {\n    \"jan\": 1, \"feb\": 2, \"mar\": 3, \"apr\": 4, \"may\": 5, \"jun\": 6,\n    \"jul\": 7, \"aug\": 8, \"sep\": 9, \"sept\": 9, \"oct\": 10, \"nov\": 11, \"dec\": 12,\n    \"january\": 1, \"february\": 2, \"march\": 3, \"april\": 4, \"june\": 6,\n    \"july\": 7, \"august\": 8, \"september\": 9, \"october\": 10,\n    \"november\": 11, \"december\": 12,\n}\n\n\ndef _build(year: int, month: int, day: int) -> str:\n    try:\n        return datetime(year, month, day).strftime(\"%Y-%m-%d\")\n    except ValueError as exc:\n        raise ValueError(f\"invalid date: {year:04d}-{month:02d}-{day:02d}\") from exc\n\n\ndef parse_date(text: str) -> str:\n    \"\"\"Parse a date found in `text` and return it as 'YYYY-MM-DD'.\n\n    Supported forms (case-insensitive, surrounding text is ignored):\n      - ISO-like:        2024-03-05, 2024/03/05, 2024.03.05, 20240305\n      - Numeric:         03/05/2024, 03-05-2024, 03.05.2024\n                         (MM/DD/YYYY preferred; DD/MM/YYYY used when the\n                          first field cannot be a month)\n      - Month names:     March 5, 2024 | Mar 5 2024 | 5 March 2024 | 5-Mar-2024\n\n    Raises ValueError if no valid date can be found.\n    \"\"\"\n    if not isinstance(text, str):\n        raise ValueError(\"text must be a string\")\n\n    s = text.strip()\n    if not s:\n        raise ValueError(\"no date found in empty text\")\n\n    # ISO-like: YYYY-MM-DD, YYYY/MM/DD, YYYY.MM.DD (optionally followed by time)\n    m = re.search(r\"\\b(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})\\b\", s)\n    if m:\n        return _build(int(m.group(1)), int(m.group(2)), int(m.group(3)))\n\n    # Compact: YYYYMMDD\n    m = re.search(r\"\\b(\\d{4})(\\d{2})(\\d{2})\\b\", s)\n    if m:\n        return _build(int(m.group(1)), int(m.group(2)), int(m.group(3)))\n\n    # Numeric with separators: first/second/year\n    m = re.search(r\"\\b(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})\\b\", s)\n    if m:\n        a, b, year = int(m.group(1)), int(m.group(2)), int(m.group(3))\n        if a <= 12:\n            # Treat as MM/DD/YYYY\n            return _build(year, a, b)\n        # First field cannot be a month, so treat as DD/MM/YYYY\n        return _build(year, b, a)\n\n    # Month name, day, year: \"March 5, 2024\", \"Mar 5 2024\", \"Mar-5-2024\"\n    month_alt = \"|\".join(sorted(_MONTHS, key=len, reverse=True))\n    m = re.search(\n        rf\"\\b({month_alt})\\.?[\\s\\-]+(\\d{{1,2}})(?:st|nd|rd|th)?,?[\\s\\-]+(\\d{{4}})\\b\",\n        s,\n        re.IGNORECASE,\n    )\n    if m:\n        return _build(int(m.group(3)), _MONTHS[m.group(1).lower()], int(m.group(2)))\n\n    # Day, month name, year: \"5 March 2024\", \"5-Mar-2024\"\n    m = re.search(\n        rf\"\\b(\\d{{1,2}})(?:st|nd|rd|th)?[\\s\\-]+({month_alt})\\.?[\\s\\-]+(\\d{{4}})\\b\",\n        s,\n        re.IGNORECASE,\n    )\n    if m:\n        return _build(int(m.group(3)), _MONTHS[m.group(2).lower()], int(m.group(1)))\n\n    raise ValueError(f\"no recognizable date in: {text!r}\")\n\n```\n\n## Test failures (2/3 passed)\n- test_dots: dots: expected '2024-03-05', got '2024-05-03'\n\nReply with the full corrected solution.py in one ```python code block.",
+      "response": "```python\nimport re\nfrom datetime import datetime\n\n_MONTHS = {\n    \"jan\": 1, \"feb\": 2, \"mar\": 3, \"apr\": 4, \"may\": 5, \"jun\": 6,\n    \"jul\": 7, \"aug\": 8, \"sep\": 9, \"sept\": 9, \"oct\": 10, \"nov\": 11, \"dec\": 12,\n    \"january\": 1, \"february\": 2, \"march\": 3, \"april\": 4, \"june\": 6,\n    \"july\": 7, \"august\": 8, \"september\": 9, \"october\": 10,\n    \"november\": 11, \"december\": 12,\n}\n\n\ndef _build(year: int, month: int, day: int) -> str:\n    try:\n        return datetime(year, month, day).strftime(\"%Y-%m-%d\")\n    except ValueError as exc:\n        raise ValueError(f\"invalid date: {year:04d}-{month:02d}-{day:02d}\") from exc\n\n\ndef _try_build(year: int, month: int, day: int):\n    try:\n        return _build(year, month, day)\n    except ValueError:\n        return None\n\n\ndef parse_date(text: str) -> str:\n    \"\"\"Parse a date found in `text` and return it as 'YYYY-MM-DD'.\n\n    Supported forms (case-insensitive, surrounding text is ignored):\n      - ISO-like:        2024-03-05, 2024/03/05, 2024.03.05, 20240305\n      - Numeric slash/dash: 03/05/2024, 03-05-2024\n                         (MM/DD/YYYY preferred; DD/MM/YYYY used when the\n                          first field cannot be a month)\n      - Numeric dotted:  05.03.2024  (DD.MM.YYYY, European convention;\n                          MM.DD.YYYY used when the first field cannot be a day)\n      - Month names:     March 5, 2024 | Mar 5 2024 | 5 March 2024 | 5-Mar-2024\n\n    Raises ValueError if no valid date can be found.\n    \"\"\"\n    if not isinstance(text, str):\n        raise ValueError(\"text must be a string\")\n\n    s = text.strip()\n    if not s:\n        raise ValueError(\"no date found in empty text\")\n\n    # ISO-like: YYYY-MM-DD, YYYY/MM/DD, YYYY.MM.DD\n    m = re.search(r\"\\b(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})\\b\", s)\n    if m:\n        return _build(int(m.group(1)), int(m.group(2)), int(m.group(3)))\n\n    # Compact: YYYYMMDD\n    m = re.search(r\"\\b(\\d{4})(\\d{2})(\\d{2})\\b\", s)\n    if m:\n        return _build(int(m.group(1)), int(m.group(2)), int(m.group(3)))\n\n    # Dotted numeric: DD.MM.YYYY (day-first), falling back to MM.DD.YYYY\n    m = re.search(r\"\\b(\\d{1,2})\\.(\\d{1,2})\\.(\\d{4})\\b\", s)\n    if m:\n        a, b, year = int(m.group(1)), int(m.group(2)), int(m.group(3))\n        result = _try_build(year, b, a)  # DD.MM.YYYY\n        if result is None:\n            result = _try_build(year, a, b)  # MM.DD.YYYY\n        if result is None:\n            raise ValueError(f\"invalid date in: {text!r}\")\n        return result\n\n    # Numeric with slashes/dashes: MM/DD/YYYY, falling back to DD/MM/YYYY\n    m = re.search(r\"\\b(\\d{1,2})[-/](\\d{1,2})[-/](\\d{4})\\b\", s)\n    if m:\n        a, b, year = int(m.group(1)), int(m.group(2)), int(m.group(3))\n        if a <= 12:\n            return _build(year, a, b)\n        return _build(year, b, a)\n\n    # Month name, day, year: \"March 5, 2024\", \"Mar 5 2024\", \"Mar-5-2024\"\n    month_alt = \"|\".join(sorted(_MONTHS, key=len, reverse=True))\n    m = re.search(\n        rf\"\\b({month_alt})\\.?[\\s\\-]+(\\d{{1,2}})(?:st|nd|rd|th)?,?[\\s\\-]+(\\d{{4}})\\b\",\n        s,\n        re.IGNORECASE,\n    )\n    if m:\n        return _build(int(m.group(3)), _MONTHS[m.group(1).lower()], int(m.group(2)))\n\n    # Day, month name, year: \"5 March 2024\", \"5-Mar-2024\"\n    m = re.search(\n        rf\"\\b(\\d{{1,2}})(?:st|nd|rd|th)?[\\s\\-]+({month_alt})\\.?[\\s\\-]+(\\d{{4}})\\b\",\n        s,\n        re.IGNORECASE,\n    )\n    if m:\n        return _build(int(m.group(3)), _MONTHS[m.group(2).lower()], int(m.group(1)))\n\n    raise ValueError(f\"no recognizable date in: {text!r}\")\n```",
+      "usage": {
+        "input_tokens": 2202,
+        "output_tokens": 2505,
+        "duration_ms": 9290,
+        "models": [
+          "claude-haiku-5-5"
+        ]
+      }
+    }
+  ],
+  "stop_reason": "visible_tests_pass",
+  "final_visible": {
+    "passed": 3,
+    "total": 3,
+    "failures": []
+  },
+  "final_heldout": {
+    "passed": 12,
+    "total": 13,
+    "failures": [
+      {
+        "test": "test_us_slashes",
+        "message": "slashes: expected ValueError, nothing raised"
+      }
+    ]
+  }
+}

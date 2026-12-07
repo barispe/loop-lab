@@ -1,0 +1,20 @@
+from _harness import eq, raises
+from solution import match
+
+def test_whole_text(): eq(match("ab", "abc"), False, "ab vs abc (whole match)")
+def test_plus_needs_one(): eq(match("ab+c", "ac"), False, "ab+c vs ac")
+def test_optional(): eq(match("colou?r", "color"), True, "colou?r")
+def test_star_backtrack(): eq(match("a*ab", "aaab"), True, "a*ab backtracking")
+def test_negated_class(): eq(match("[^0-9]+", "abc"), True, "[^0-9]+ abc")
+def test_negated_class_rejects(): eq(match("[^0-9]+", "ab1"), False, "[^0-9]+ ab1")
+def test_escape_dot(): eq(match(r"a\.b", "axb"), False, r"a\.b vs axb")
+def test_escape_star(): eq(match(r"a\*", "a*"), True, r"a\* vs a*")
+def test_braces_literal(): eq(match("a{2}", "a{2}"), True, "a{2} literal")
+def test_pipe_literal(): eq(match("a|b", "a"), False, "a|b is literal")
+def test_parens_literal(): eq(match("(a)", "(a)"), True, "(a) literal")
+def test_empty(): eq(match("", ""), True, "empty")
+def test_class_star_empty(): eq(match("[ab]*", ""), True, "[ab]* empty")
+def test_bad_leading_quant(): raises(ValueError, match, "*a", "a", label="*a")
+def test_bad_double_quant(): raises(ValueError, match, "a**", "a", label="a**")
+def test_bad_class(): raises(ValueError, match, "[abc", "a", label="[abc")
+def test_bad_backslash(): raises(ValueError, match, "ab\\", "ab", label="trailing backslash")

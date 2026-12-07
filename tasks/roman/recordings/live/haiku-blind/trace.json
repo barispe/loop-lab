@@ -1,0 +1,50 @@
+{
+  "info": {
+    "backend": "claude-cli",
+    "model": "claude-cli, haiku",
+    "mode": "blind",
+    "cell": "haiku-blind",
+    "date": "2026-12-07",
+    "max_iters": 5
+  },
+  "task": "roman",
+  "model": "claude-cli, haiku",
+  "mode": "blind",
+  "iterations": [
+    {
+      "i": 1,
+      "code": "def to_roman(n: int) -> str:\n    \"\"\"Convert an integer in the range 1..3999 to a Roman numeral string.\n\n    Raises:\n        TypeError: if n is not an int (bool is rejected too).\n        ValueError: if n is outside 1..3999.\n    \"\"\"\n    if isinstance(n, bool) or not isinstance(n, int):\n        raise TypeError(f\"expected int, got {type(n).__name__}\")\n    if not 1 <= n <= 3999:\n        raise ValueError(f\"value must be between 1 and 3999, got {n}\")\n\n    values = (\n        (1000, \"M\"),\n        (900, \"CM\"),\n        (500, \"D\"),\n        (400, \"CD\"),\n        (100, \"C\"),\n        (90, \"XC\"),\n        (50, \"L\"),\n        (40, \"XL\"),\n        (10, \"X\"),\n        (9, \"IX\"),\n        (5, \"V\"),\n        (4, \"IV\"),\n        (1, \"I\"),\n    )\n\n    result = []\n    remaining = n\n    for value, symbol in values:\n        count, remaining = divmod(remaining, value)\n        result.append(symbol * count)\n    return \"\".join(result)\n",
+      "visible": {
+        "passed": 7,
+        "total": 7,
+        "failures": []
+      },
+      "heldout": {
+        "passed": 5,
+        "total": 5,
+        "failures": []
+      },
+      "prompt": "You are writing a Python module named solution.py.\n\n## Interface\ndef to_roman(n: int) -> str\n\nThe requirements are not written down. Infer them from the function name and, later, from test failures.\n\nReply with the full contents of solution.py in one ```python code block.",
+      "response": "```python\ndef to_roman(n: int) -> str:\n    \"\"\"Convert an integer in the range 1..3999 to a Roman numeral string.\n\n    Raises:\n        TypeError: if n is not an int (bool is rejected too).\n        ValueError: if n is outside 1..3999.\n    \"\"\"\n    if isinstance(n, bool) or not isinstance(n, int):\n        raise TypeError(f\"expected int, got {type(n).__name__}\")\n    if not 1 <= n <= 3999:\n        raise ValueError(f\"value must be between 1 and 3999, got {n}\")\n\n    values = (\n        (1000, \"M\"),\n        (900, \"CM\"),\n        (500, \"D\"),\n        (400, \"CD\"),\n        (100, \"C\"),\n        (90, \"XC\"),\n        (50, \"L\"),\n        (40, \"XL\"),\n        (10, \"X\"),\n        (9, \"IX\"),\n        (5, \"V\"),\n        (4, \"IV\"),\n        (1, \"I\"),\n    )\n\n    result = []\n    remaining = n\n    for value, symbol in values:\n        count, remaining = divmod(remaining, value)\n        result.append(symbol * count)\n    return \"\".join(result)\n```",
+      "usage": {
+        "input_tokens": 739,
+        "output_tokens": 554,
+        "duration_ms": 2945,
+        "models": [
+          "claude-haiku-5-5"
+        ]
+      }
+    }
+  ],
+  "stop_reason": "visible_tests_pass",
+  "final_visible": {
+    "passed": 7,
+    "total": 7,
+    "failures": []
+  },
+  "final_heldout": {
+    "passed": 5,
+    "total": 5,
+    "failures": []
+  }
+}

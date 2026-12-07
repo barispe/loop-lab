@@ -119,26 +119,66 @@ def test_trace_to_dict(make_task):
     assert d["task"] == "demo" and d["model"] == "replay" and d["iterations"][0]["i"] == 1
 
 
-LIVE_TASKS = sorted(p.parent.parent.parent.name for p in TASKS.glob("*/recordings/live/trace.json"))
+LIVE_CELLS = sorted((p.parent.parent.parent.parent.name, p.parent.name)
+                    for p in TASKS.glob("*/recordings/live/*/trace.json"))
 
 
-@pytest.mark.parametrize("name", LIVE_TASKS)
-def test_live_recording_replays_to_the_recorded_result(name):
+@pytest.mark.parametrize("name,cell", LIVE_CELLS)
+def test_live_recording_replays_to_the_recorded_result(name, cell):
     """Replaying a saved live run must reproduce exactly what the live run reported."""
     task = Task.load(TASKS / name)
-    recorded = json.loads((task.folder / "recordings" / "live" / "trace.json").read_text(encoding="utf-8"))
-    tr = run_loop(task, ReplayModel(task.attempts("live")), max_iters=recorded["info"]["max_iters"])
+    recorded = json.loads((task.folder / "recordings" / "live" / cell / "trace.json").read_text(encoding="utf-8"))
+    mode = recorded["info"]["mode"]
+    tr = run_loop(task, ReplayModel(task.attempts(f"live/{cell}")), max_iters=recorded["info"]["max_iters"], mode=mode)
     assert tr.stop_reason == recorded["stop_reason"]
     assert tr.final_visible == recorded["final_visible"]
     assert tr.final_heldout == recorded["final_heldout"]
     assert [it["code"] for it in tr.iterations] == [it["code"] for it in recorded["iterations"]]
+    heldout_names = [l.split("(")[0][4:] for l in task.heldout.read_text(encoding="utf-8").splitlines()
+                     if l.startswith("def test_")]
+    visible_src = task.visible.read_text(encoding="utf-8")
     for it in recorded["iterations"]:  # the record keeps the exact prompt and raw reply
         assert it["prompt"] and it["response"]
-        assert "heldout" not in it["prompt"].lower()
+        assert it["prompt"] == tr.iterations[it["i"] - 1].get("prompt", it["prompt"])
+        for h in heldout_names:
+            if h not in visible_src:
+                assert h not in it["prompt"], (name, cell, h)
+        if mode == "blind":
+            assert task.spec.strip() not in it["prompt"] and task.interface in it["prompt"]
 
 
 def test_auto_source_prefers_live(make_task):
     task = make_task(VIS_ONE, HELD_SECRET, [GOOD])
     assert task.source() == "synthetic"
-    task.recordings["live"] = ["LIVE"]
-    assert task.attempts() == ["LIVE"] and task.source() == "live"
+    task.recordings["live/haiku-spec"] = ["LIVE"]
+    assert task.attempts() == ["LIVE"] and task.source() == "live/haiku-spec"
+    task.recordings["live/sonnet-spec"] = ["S"]
+    assert task.source() == "live/sonnet-spec"
+
+
+def test_blind_prompt_has_interface_not_spec(make_task):
+    task = make_task(VIS_ONE, HELD_SECRET, [BAD, GOOD])
+    task.interface = "def add(a: int, b: int) -> int"
+    m = ReplayModel(task.recording)
+    run_loop(task, m, mode="blind")
+    assert all("Write add(a, b)." not in p and task.interface in p for p in m.prompts)
+    assert "- test_v1:" in m.prompts[1]
+
+
+def test_blind_without_interface_raises(make_task):
+    task = make_task(VIS_ONE, HELD_SECRET, [GOOD])
+    task.interface = ""
+    with pytest.raises(ValueError):
+        run_loop(task, ReplayModel([GOOD]), mode="blind")
+
+
+def test_bad_mode_raises(make_task):
+    task = make_task(VIS_ONE, HELD_SECRET, [GOOD])
+    with pytest.raises(ValueError):
+        run_loop(task, ReplayModel([GOOD]), mode="nope")
+
+
+def test_every_bundled_task_has_interface():
+    for d in TASKS.iterdir():
+        if (d / "spec.md").exists():
+            assert (d / "interface.txt").read_text(encoding="utf-8").startswith("def "), d.name

@@ -1,0 +1,132 @@
+{
+  "info": {
+    "backend": "claude-cli",
+    "model": "claude-cli, sonnet",
+    "mode": "blind",
+    "cell": "sonnet-blind",
+    "date": "2026-12-07",
+    "max_iters": 5
+  },
+  "task": "semver",
+  "model": "claude-cli, sonnet",
+  "mode": "blind",
+  "iterations": [
+    {
+      "i": 1,
+      "code": "import re\n\n\ndef _parse_version(s: str):\n    s = s.strip()\n    if s[:1] in (\"v\", \"V\"):\n        s = s[1:]\n    if re.fullmatch(r\"\\d+(\\.\\d+)*\", s):\n        return [int(p) for p in s.split(\".\")]\n    return None\n\n\ndef compare(a: str, b: str) -> int:\n    \"\"\"Return -1 if a < b, 0 if a == b, 1 if a > b.\n\n    Dotted numeric version strings (e.g. \"1.2.10\" vs \"1.2.9\") are compared\n    numerically, with missing components treated as zero. Anything else falls\n    back to plain string comparison.\n    \"\"\"\n    va, vb = _parse_version(a), _parse_version(b)\n    if va is not None and vb is not None:\n        n = max(len(va), len(vb))\n        va = va + [0] * (n - len(va))\n        vb = vb + [0] * (n - len(vb))\n        if va < vb:\n            return -1\n        if va > vb:\n            return 1\n        return 0\n    if a < b:\n        return -1\n    if a > b:\n        return 1\n    return 0\n",
+      "visible": {
+        "passed": 3,
+        "total": 3,
+        "failures": []
+      },
+      "heldout": {
+        "passed": 6,
+        "total": 16,
+        "failures": [
+          {
+            "test": "test_bad_empty_ident",
+            "message": "alpha..1: expected ValueError, nothing raised"
+          },
+          {
+            "test": "test_bad_extra",
+            "message": "1.0.0.0: expected ValueError, nothing raised"
+          },
+          {
+            "test": "test_bad_leading_zero",
+            "message": "01.0.0: expected ValueError, nothing raised"
+          },
+          {
+            "test": "test_bad_missing",
+            "message": "1.0: expected ValueError, nothing raised"
+          },
+          {
+            "test": "test_bad_pre_leading_zero",
+            "message": "1.0.0-01: expected ValueError, nothing raised"
+          },
+          {
+            "test": "test_bad_v_prefix",
+            "message": "v1.0.0: expected ValueError, nothing raised"
+          },
+          {
+            "test": "test_build_and_pre",
+            "message": "pre+build vs pre: expected 0, got 1"
+          },
+          {
+            "test": "test_build_ignored",
+            "message": "build ignored: expected 0, got -1"
+          },
+          {
+            "test": "test_pre_numeric_order",
+            "message": "beta.2 < beta.11: expected -1, got 1"
+          },
+          {
+            "test": "test_prerelease_lower",
+            "message": "1.0.0-alpha < 1.0.0: expected -1, got 1"
+          }
+        ]
+      },
+      "prompt": "You are writing a Python module named solution.py.\n\n## Interface\ndef compare(a: str, b: str) -> int\n\nThe requirements are not written down. Infer them from the function name and, later, from test failures.\n\nReply with the full contents of solution.py in one ```python code block.",
+      "response": "```python\nimport re\n\n\ndef _parse_version(s: str):\n    s = s.strip()\n    if s[:1] in (\"v\", \"V\"):\n        s = s[1:]\n    if re.fullmatch(r\"\\d+(\\.\\d+)*\", s):\n        return [int(p) for p in s.split(\".\")]\n    return None\n\n\ndef compare(a: str, b: str) -> int:\n    \"\"\"Return -1 if a < b, 0 if a == b, 1 if a > b.\n\n    Dotted numeric version strings (e.g. \"1.2.10\" vs \"1.2.9\") are compared\n    numerically, with missing components treated as zero. Anything else falls\n    back to plain string comparison.\n    \"\"\"\n    va, vb = _parse_version(a), _parse_version(b)\n    if va is not None and vb is not None:\n        n = max(len(va), len(vb))\n        va = va + [0] * (n - len(va))\n        vb = vb + [0] * (n - len(vb))\n        if va < vb:\n            return -1\n        if va > vb:\n            return 1\n        return 0\n    if a < b:\n        return -1\n    if a > b:\n        return 1\n    return 0\n```",
+      "usage": {
+        "input_tokens": 721,
+        "output_tokens": 581,
+        "duration_ms": 4554,
+        "models": [
+          "claude-sonnet-5-5"
+        ]
+      }
+    }
+  ],
+  "stop_reason": "visible_tests_pass",
+  "final_visible": {
+    "passed": 3,
+    "total": 3,
+    "failures": []
+  },
+  "final_heldout": {
+    "passed": 6,
+    "total": 16,
+    "failures": [
+      {
+        "test": "test_bad_empty_ident",
+        "message": "alpha..1: expected ValueError, nothing raised"
+      },
+      {
+        "test": "test_bad_extra",
+        "message": "1.0.0.0: expected ValueError, nothing raised"
+      },
+      {
+        "test": "test_bad_leading_zero",
+        "message": "01.0.0: expected ValueError, nothing raised"
+      },
+      {
+        "test": "test_bad_missing",
+        "message": "1.0: expected ValueError, nothing raised"
+      },
+      {
+        "test": "test_bad_pre_leading_zero",
+        "message": "1.0.0-01: expected ValueError, nothing raised"
+      },
+      {
+        "test": "test_bad_v_prefix",
+        "message": "v1.0.0: expected ValueError, nothing raised"
+      },
+      {
+        "test": "test_build_and_pre",
+        "message": "pre+build vs pre: expected 0, got 1"
+      },
+      {
+        "test": "test_build_ignored",
+        "message": "build ignored: expected 0, got -1"
+      },
+      {
+        "test": "test_pre_numeric_order",
+        "message": "beta.2 < beta.11: expected -1, got 1"
+      },
+      {
+        "test": "test_prerelease_lower",
+        "message": "1.0.0-alpha < 1.0.0: expected -1, got 1"
+      }
+    ]
+  }
+}
