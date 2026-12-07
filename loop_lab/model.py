@@ -65,3 +65,64 @@ class AnthropicModel:
 def extract_code(text: str) -> str:
     blocks = re.findall(r"```(?:python)?\n(.*?)```", text, re.S)
     return (blocks[-1] if blocks else text).strip() + "\n"
+
+
+class ClaudeCliModel:
+    """Drive Claude Code headless (`claude -p`). Uses the local Claude Code login, no API key.
+
+    Runs with no tools, no MCP servers, no saved session, a minimal system prompt and an empty
+    working directory, so the model sees only the loop's prompt.
+    """
+
+    SYSTEM = ("You write Python modules. Reply with the complete file in a single ```python code block "
+              "and nothing else.")
+
+    def __init__(self, model: str = "sonnet", timeout: float = 300, exe: str | None = None):
+        import shutil
+        self.exe = exe or shutil.which("claude")
+        if not self.exe:
+            raise RuntimeError("claude-cli backend needs the `claude` command (Claude Code) on PATH.")
+        self.model = model
+        self.timeout = timeout
+        self.name = f"claude-cli, {model}"
+        self.last_meta: dict | None = None
+
+    def command(self) -> list[str]:
+        return [self.exe, "-p", "--model", self.model, "--output-format", "json", "--tools", "",
+                "--no-session-persistence", "--strict-mcp-config", "--system-prompt", self.SYSTEM]
+
+    def generate(self, prompt: str) -> str:
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory(prefix="looplab_cli_") as cwd:
+            proc = subprocess.run(self.command(), input=prompt, capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace", cwd=cwd, timeout=self.timeout)
+        data = parse_cli_json(proc.stdout)
+        if proc.returncode != 0 or data.get("is_error"):
+            raise RuntimeError(f"claude -p failed ({proc.returncode}): {data.get('result') or proc.stderr[-500:]}")
+        text = data.get("result", "")
+        usage = data.get("usage", {})
+        self.last_meta = {
+            "response": text,
+            "usage": {"input_tokens": usage.get("input_tokens", 0)
+                      + usage.get("cache_creation_input_tokens", 0) + usage.get("cache_read_input_tokens", 0),
+                      "output_tokens": usage.get("output_tokens", 0),
+                      "duration_ms": data.get("duration_ms"),
+                      "models": sorted(data.get("modelUsage", {}))},
+        }
+        return extract_code(text)
+
+
+def parse_cli_json(stdout: str) -> dict:
+    """`claude -p --output-format json` prints one JSON object; tolerate stray lines before it."""
+    for line in reversed(stdout.strip().splitlines()):
+        line = line.strip()
+        if line.startswith("{"):
+            try:
+                return json.loads(line)
+            except json.JSONDecodeError:
+                continue
+    try:
+        return json.loads(stdout)
+    except json.JSONDecodeError:
+        return {"is_error": True, "result": stdout[-500:]}

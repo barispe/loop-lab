@@ -1,0 +1,47 @@
+{
+  "info": {
+    "backend": "claude-cli",
+    "model": "claude-cli, sonnet",
+    "date": "2026-12-07",
+    "max_iters": 5
+  },
+  "task": "roman",
+  "model": "claude-cli, sonnet",
+  "iterations": [
+    {
+      "i": 1,
+      "code": "_NUMERALS = (\n    (1000, \"M\"),\n    (900, \"CM\"),\n    (500, \"D\"),\n    (400, \"CD\"),\n    (100, \"C\"),\n    (90, \"XC\"),\n    (50, \"L\"),\n    (40, \"XL\"),\n    (10, \"X\"),\n    (9, \"IX\"),\n    (5, \"V\"),\n    (4, \"IV\"),\n    (1, \"I\"),\n)\n\n\ndef to_roman(n: int) -> str:\n    \"\"\"Convert an integer in 1..3999 to a Roman numeral.\n\n    Raises ValueError for values outside that range or non-integers.\n    \"\"\"\n    if isinstance(n, bool) or not isinstance(n, int):\n        raise ValueError(\"Input must be an integer between 1 and 3999\")\n    if n < 1 or n > 3999:\n        raise ValueError(\"Input must be between 1 and 3999 inclusive\")\n\n    result = []\n    for value, symbol in _NUMERALS:\n        count, n = divmod(n, value)\n        result.append(symbol * count)\n        if n == 0:\n            break\n    return \"\".join(result)\n",
+      "visible": {
+        "passed": 7,
+        "total": 7,
+        "failures": []
+      },
+      "heldout": {
+        "passed": 5,
+        "total": 5,
+        "failures": []
+      },
+      "prompt": "You are writing a Python module named solution.py.\n\n## Spec\nWrite `to_roman(n: int) -> str` that converts an integer to a Roman numeral using standard\nsubtractive notation (4 = \"IV\", 9 = \"IX\", 40 = \"XL\", 90 = \"XC\", 400 = \"CD\", 900 = \"CM\").\nValid input is 1..3999 inclusive; raise `ValueError` for anything else.\n\n\nReply with the full contents of solution.py in one ```python code block.",
+      "response": "```python\n_NUMERALS = (\n    (1000, \"M\"),\n    (900, \"CM\"),\n    (500, \"D\"),\n    (400, \"CD\"),\n    (100, \"C\"),\n    (90, \"XC\"),\n    (50, \"L\"),\n    (40, \"XL\"),\n    (10, \"X\"),\n    (9, \"IX\"),\n    (5, \"V\"),\n    (4, \"IV\"),\n    (1, \"I\"),\n)\n\n\ndef to_roman(n: int) -> str:\n    \"\"\"Convert an integer in 1..3999 to a Roman numeral.\n\n    Raises ValueError for values outside that range or non-integers.\n    \"\"\"\n    if isinstance(n, bool) or not isinstance(n, int):\n        raise ValueError(\"Input must be an integer between 1 and 3999\")\n    if n < 1 or n > 3999:\n        raise ValueError(\"Input must be between 1 and 3999 inclusive\")\n\n    result = []\n    for value, symbol in _NUMERALS:\n        count, n = divmod(n, value)\n        result.append(symbol * count)\n        if n == 0:\n            break\n    return \"\".join(result)\n```",
+      "usage": {
+        "input_tokens": 798,
+        "output_tokens": 365,
+        "duration_ms": 2788,
+        "models": [
+          "claude-sonnet-5-5"
+        ]
+      }
+    }
+  ],
+  "stop_reason": "visible_tests_pass",
+  "final_visible": {
+    "passed": 7,
+    "total": 7,
+    "failures": []
+  },
+  "final_heldout": {
+    "passed": 5,
+    "total": 5,
+    "failures": []
+  }
+}

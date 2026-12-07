@@ -1,0 +1,47 @@
+{
+  "info": {
+    "backend": "claude-cli",
+    "model": "claude-cli, sonnet",
+    "date": "2026-12-07",
+    "max_iters": 5
+  },
+  "task": "duration",
+  "model": "claude-cli, sonnet",
+  "iterations": [
+    {
+      "i": 1,
+      "code": "import re\n\n_UNITS = {\"d\": 86400, \"h\": 3600, \"m\": 60, \"s\": 1}\n_PART = re.compile(r\"\\s*(\\d+)\\s*([a-zA-Z]+)\")\n\n\ndef parse_duration(text: str) -> int:\n    if not isinstance(text, str):\n        raise ValueError(\"text must be a string\")\n    if not text.strip():\n        raise ValueError(\"empty duration string\")\n\n    pos = 0\n    total = 0\n    while pos < len(text):\n        if not text[pos:].strip():\n            break\n        m = _PART.match(text, pos)\n        if not m:\n            raise ValueError(f\"invalid duration: {text!r}\")\n        unit = m.group(2)\n        if unit not in _UNITS:\n            raise ValueError(f\"unknown unit {unit!r} in {text!r}\")\n        total += int(m.group(1)) * _UNITS[unit]\n        pos = m.end()\n    return total\n",
+      "visible": {
+        "passed": 6,
+        "total": 6,
+        "failures": []
+      },
+      "heldout": {
+        "passed": 3,
+        "total": 3,
+        "failures": []
+      },
+      "prompt": "You are writing a Python module named solution.py.\n\n## Spec\nWrite `parse_duration(text: str) -> int` returning total seconds for strings like\n\"90s\", \"15m\", \"2h\", \"1h30m\", \"1h 30m 15s\", \"1d2h\". Units: d, h, m, s. Whitespace between parts\nis allowed. Raise `ValueError` for empty strings, unknown units, or leftover text.\n\n\nReply with the full contents of solution.py in one ```python code block.",
+      "response": "```python\nimport re\n\n_UNITS = {\"d\": 86400, \"h\": 3600, \"m\": 60, \"s\": 1}\n_PART = re.compile(r\"\\s*(\\d+)\\s*([a-zA-Z]+)\")\n\n\ndef parse_duration(text: str) -> int:\n    if not isinstance(text, str):\n        raise ValueError(\"text must be a string\")\n    if not text.strip():\n        raise ValueError(\"empty duration string\")\n\n    pos = 0\n    total = 0\n    while pos < len(text):\n        if not text[pos:].strip():\n            break\n        m = _PART.match(text, pos)\n        if not m:\n            raise ValueError(f\"invalid duration: {text!r}\")\n        unit = m.group(2)\n        if unit not in _UNITS:\n            raise ValueError(f\"unknown unit {unit!r} in {text!r}\")\n        total += int(m.group(1)) * _UNITS[unit]\n        pos = m.end()\n    return total\n```",
+      "usage": {
+        "input_tokens": 791,
+        "output_tokens": 318,
+        "duration_ms": 2534,
+        "models": [
+          "claude-sonnet-5-5"
+        ]
+      }
+    }
+  ],
+  "stop_reason": "visible_tests_pass",
+  "final_visible": {
+    "passed": 6,
+    "total": 6,
+    "failures": []
+  },
+  "final_heldout": {
+    "passed": 3,
+    "total": 3,
+    "failures": []
+  }
+}

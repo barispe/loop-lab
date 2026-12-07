@@ -27,11 +27,11 @@ def tf(tmp_path):
 def make_task(tmp_path):
     def make(visible, heldout, attempts, name="demo"):
         d = tmp_path / name
-        (d / "recording").mkdir(parents=True)
+        (d / "recordings" / "synthetic").mkdir(parents=True)
         (d / "spec.md").write_text("Write add(a, b).", encoding="utf-8")
         write_tests(d / "visible_tests.py", visible)
         write_tests(d / "heldout_tests.py", heldout)
         for i, a in enumerate(attempts, 1):
-            (d / "recording" / f"{i:02d}.py").write_text(a, encoding="utf-8")
+            (d / "recordings" / "synthetic" / f"{i:02d}.py").write_text(a, encoding="utf-8")
         return Task.load(d)
     return make

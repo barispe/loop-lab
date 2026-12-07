@@ -16,7 +16,7 @@ def traces():
     out = []
     for n in NAMES:
         t = Task.load(TASKS / n)
-        out.append(run_loop(t, ReplayModel(t.recording)).to_dict())
+        out.append(run_loop(t, ReplayModel(t.attempts("synthetic"))).to_dict())
     return out
 
 
@@ -42,8 +42,18 @@ def test_cli_all(tmp_path, capsys):
     assert main(["--out", str(tmp_path)]) == 0
     assert (tmp_path / "report.html").is_file()
     data = json.loads((tmp_path / "traces.json").read_text(encoding="utf-8"))
-    assert sorted(t["task"] for t in data) == sorted(NAMES)
+    all_tasks = sorted(p.name for p in TASKS.iterdir() if (p / "spec.md").exists())
+    assert sorted(t["task"] for t in data) == all_tasks
     assert "roman" in capsys.readouterr().out
+    html = (tmp_path / "report.html").read_text(encoding="utf-8")
+    assert "replay of live recordings" in html
+
+
+def test_cli_synthetic_source_skips_tasks_without_synthetic(tmp_path, capsys):
+    assert main(["--out", str(tmp_path), "--source", "synthetic"]) == 0
+    data = json.loads((tmp_path / "traces.json").read_text(encoding="utf-8"))
+    assert sorted(t["task"] for t in data) == sorted(NAMES)
+    assert "Synthetic recordings are hand-written" in (tmp_path / "report.html").read_text(encoding="utf-8")
 
 
 def test_cli_single_task(tmp_path):

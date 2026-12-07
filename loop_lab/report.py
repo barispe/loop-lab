@@ -40,6 +40,13 @@ def chart(trace: dict, w: int = 360, h: int = 150) -> str:
     return "".join(parts)
 
 
+def _first_try(trace: dict) -> str:
+    it = trace["iterations"][0]
+    ok = it["visible"]["passed"] == it["visible"]["total"]
+    msg = "Passed on the first attempt, no feedback round needed." if ok else "Stopped after one attempt."
+    return f'<p class="one">{msg}</p>'
+
+
 def card(trace: dict) -> str:
     vis, held = trace["final_visible"], trace["final_heldout"]
     gap = _pct(vis) - _pct(held)
@@ -57,9 +64,9 @@ def card(trace: dict) -> str:
                     f"<td>{it['heldout']['passed']}/{it['heldout']['total']}</td><td><ul>{fails}</ul></td></tr>")
     return f"""<section class="card">
   <header><h2>{html.escape(trace['task'])}</h2><span class="tag {verdict[0]}">{verdict[1]}</span></header>
-  <p class="meta">{len(trace['iterations'])} iterations · {STOP_LABEL.get(trace['stop_reason'], trace['stop_reason'])} ·
+  <p class="meta">{len(trace['iterations'])} iteration{'s' if len(trace['iterations']) != 1 else ''} · {STOP_LABEL.get(trace['stop_reason'], trace['stop_reason'])} ·
      final: visible {vis['passed']}/{vis['total']}, held-out {held['passed']}/{held['total']}</p>
-  {chart(trace)}
+  {chart(trace) if len(trace['iterations']) > 1 else _first_try(trace)}
   <details><summary>Iterations and the feedback the model saw</summary>
   <table><thead><tr><th>iter</th><th>visible</th><th>held-out</th><th>visible-test failures fed back</th></tr></thead>
   <tbody>{''.join(rows)}</tbody></table></details>
@@ -92,8 +99,18 @@ circle.vis{fill:var(--cobalt)}circle.held{fill:var(--amber)}
 details{margin-top:8px;font-size:13px}summary{cursor:pointer;color:var(--cobalt)}
 table{width:100%;border-collapse:collapse;margin-top:8px}th,td{text-align:left;vertical-align:top;padding:6px 6px;border-top:1px solid var(--line)}
 th{font-weight:600;color:var(--grey)}ul{margin:0;padding-left:16px}code{font:12px ui-monospace,Consolas,monospace}.muted{color:var(--grey)}
+p.one{margin:14px 0;padding:14px;border:1px dashed var(--line);border-radius:8px;color:var(--grey);font-size:13px}
+.mode{display:inline-block;margin:4px 0 10px;font:12px ui-monospace,Consolas,monospace;color:var(--cobalt);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
 footer{margin-top:24px;color:var(--grey);font-size:12px}
 """
+
+
+def _mode_note(mode: str) -> str:
+    if "synthetic" in mode:
+        return "Synthetic recordings are hand-written example attempts, not model output."
+    if "live" in mode:
+        return "Real model output. Every prompt, raw reply and attempt is saved in tasks/&lt;name&gt;/recordings/live/."
+    return ""
 
 
 def render(traces: list[dict], mode: str) -> str:
@@ -101,13 +118,15 @@ def render(traces: list[dict], mode: str) -> str:
     converged = sum(t["stop_reason"] == "visible_tests_pass" for t in traces)
     gaps = sum(t["stop_reason"] == "visible_tests_pass" and t["final_heldout"]["passed"] < t["final_heldout"]["total"]
                for t in traces)
+    first = sum(len(t["iterations"]) == 1 and t["stop_reason"] == "visible_tests_pass" for t in traces)
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Loop Lab report</title><style>{CSS}</style></head><body><main>
 <h1>Loop Lab · generate → verify → fix</h1>
-<p class="lede">{total} tasks · {converged} reached "all visible tests pass" · {gaps} of those still {"fails" if gaps == 1 else "fail"} held-out tests the model never saw.
+<p class="mode">Mode: {html.escape(mode)}</p>
+<p class="lede">{total} tasks · {converged} reached "all visible tests pass" ({first} on the first attempt) · {gaps} of those still {"fails" if gaps == 1 else "fail"} held-out tests the model never saw.
 The loop only sees visible-test failures; held-out tests are an independent check that the fix generalised.</p>
 <div class="legend"><span><i></i>visible tests (fed back to the model)</span><span><i class="h"></i>held-out tests (never shown)</span></div>
 <div class="grid-cards">{''.join(card(t) for t in traces)}</div>
-<footer>Mode: {html.escape(mode)}. Replay mode uses hand-written recorded attempts, not live model output.</footer>
+<footer>Mode: {html.escape(mode)}. {_mode_note(mode)}</footer>
 </main></body></html>"""

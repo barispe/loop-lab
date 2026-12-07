@@ -1,3 +1,4 @@
+import json
 import pytest
 
 from loop_lab.loop import Task, run_loop, build_prompt
@@ -81,7 +82,7 @@ def test_build_prompt_first_vs_fix():
 def test_bundled_prompts_do_not_leak_heldout():
     for name in ("roman", "slugify", "duration"):
         task = Task.load(TASKS / name)
-        m = ReplayModel(task.recording)
+        m = ReplayModel(task.attempts("synthetic"))
         run_loop(task, m)
         vis = {l.split("(")[0] for l in task.visible.read_text(encoding="utf-8").splitlines() if l.startswith("def test_")}
         held = [l.split("(")[0] for l in task.heldout.read_text(encoding="utf-8").splitlines() if l.startswith("def test_")]
@@ -96,9 +97,9 @@ def test_bundled_prompts_do_not_leak_heldout():
     ("slugify", "visible_tests_pass", None, (2, 5)),
     ("duration", "no_progress", 2, None),
 ])
-def test_bundled_tasks(name, reason, iters, held):
+def test_bundled_synthetic_tasks(name, reason, iters, held):
     task = Task.load(TASKS / name)
-    tr = run_loop(task, ReplayModel(task.recording))
+    tr = run_loop(task, ReplayModel(task.attempts("synthetic")))
     assert tr.stop_reason == reason
     if iters is not None:
         assert len(tr.iterations) == iters
@@ -116,3 +117,28 @@ def test_trace_to_dict(make_task):
     task = make_task(VIS_ONE, VIS_ONE, [GOOD])
     d = run_loop(task, ReplayModel(task.recording)).to_dict()
     assert d["task"] == "demo" and d["model"] == "replay" and d["iterations"][0]["i"] == 1
+
+
+LIVE_TASKS = sorted(p.parent.parent.parent.name for p in TASKS.glob("*/recordings/live/trace.json"))
+
+
+@pytest.mark.parametrize("name", LIVE_TASKS)
+def test_live_recording_replays_to_the_recorded_result(name):
+    """Replaying a saved live run must reproduce exactly what the live run reported."""
+    task = Task.load(TASKS / name)
+    recorded = json.loads((task.folder / "recordings" / "live" / "trace.json").read_text(encoding="utf-8"))
+    tr = run_loop(task, ReplayModel(task.attempts("live")), max_iters=recorded["info"]["max_iters"])
+    assert tr.stop_reason == recorded["stop_reason"]
+    assert tr.final_visible == recorded["final_visible"]
+    assert tr.final_heldout == recorded["final_heldout"]
+    assert [it["code"] for it in tr.iterations] == [it["code"] for it in recorded["iterations"]]
+    for it in recorded["iterations"]:  # the record keeps the exact prompt and raw reply
+        assert it["prompt"] and it["response"]
+        assert "heldout" not in it["prompt"].lower()
+
+
+def test_auto_source_prefers_live(make_task):
+    task = make_task(VIS_ONE, HELD_SECRET, [GOOD])
+    assert task.source() == "synthetic"
+    task.recordings["live"] = ["LIVE"]
+    assert task.attempts() == ["LIVE"] and task.source() == "live"
